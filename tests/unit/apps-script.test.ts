@@ -127,6 +127,18 @@ it('accepts a form through the normal server handler and returns a signed receip
   expect((await handle(request(),'assessment')).status).toBe(200);
 });
 
+it('accepts the production www origin without replacing configured origins',async()=>{
+  fixture();
+  vi.stubEnv('ALLOWED_ORIGINS','https://utopiats.com');
+  vi.stubEnv('RECEIPT_SIGNING_SECRET',secret);
+  const request=new Request('https://www.utopiats.com/api/assessment',{
+    method:'POST',headers:{Origin:'https://www.utopiats.com','Content-Type':'application/json'},body:JSON.stringify(sample),
+  });
+  const response=await handle(request,'assessment');
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({status:'received',reference:sample.submissionId});
+});
+
 it('connects the server adapter to the actual script with signed Unicode requests and private text cells',async()=>{
   const f=fixture();
   const lead=assessmentSchema.parse({...sample,organization:'=HYPERLINK("https://example.com")',phone:'+1 (555) 010-1000'});
