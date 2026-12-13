@@ -1,241 +1,83 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
-import { caseHref } from "@/app/case-studies/case-studies";
-import { AssessmentCTA, Button, SectionHead } from "@/components/ui";
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr/ArrowRight";
-import { FeaturedCard, FeaturedStack } from "./featured-stack";
-import { SolutionCarousel } from "./solution-carousel";
-import { WorkArchive } from "./work-archive";
-import { archiveEntries, featuredWork, moreSolutions } from "./solutions-work-data";
-import styles from "./solutions-work.module.css";
+import { CaseVisual } from '@/app/case-studies/_components/case-visual';
+import { caseHref, caseStudies, featuredCases } from '@/app/case-studies/case-studies';
+import { AssessmentCTA, Button, InlineLink, PageIntro, SectionHead, StatusBadge } from '@/components/ui';
+import { serviceLinks } from '@/content/navigation';
+import { pageMetadata } from '@/lib/content/metadata';
 
-export const metadata: Metadata = {
-  title: "Solutions & Work — Utopia Tech",
-  description: "Explore the business problems Utopia helps solve, the practical solutions behind the work, and related outcomes across revenue, systems, operations, infrastructure and data.",
-  alternates: { canonical: "https://utopia-omega-six.vercel.app/solutions-work" },
-};
+const title = 'Find a solution for the problem you’re facing';
+const description = 'See how Utopia approaches issues in billing, integrations, daily workflows, technology costs, infrastructure and reporting.';
+export const metadata = pageMetadata('/solutions-work', title, description);
+
+const topics = [
+  [1, 'Billing and lab records take too much time to reconcile.'],
+  [2, 'Orders, results or billing data get stuck between systems.'],
+  [3, 'Routine work relies on manual handoffs and knowledge held by a few people.'],
+  [4, 'Technology costs are rising, and it’s unclear what each subscription covers.'],
+  [5, 'Aging infrastructure interrupts access or limits growth.'],
+  [6, 'Leadership can’t see the same numbers across lab, billing and finance.'],
+  [7, 'Staff lose connectivity in parts of the facility.'],
+  [8, 'The team can’t say what it could restore after an outage.'],
+  [9, 'It’s hard to see who has access or which systems are protected.'],
+  [10, 'The organization wants to use AI and needs to decide where it would help.'],
+  [11, 'Follow-up after discharge depends on scattered calls and messages.'],
+  [12, 'Group sessions generate paperwork before and after care.'],
+  [13, 'Technology decisions are reactive, and priorities keep shifting.'],
+  [14, 'The organization depends on one provider for access and documentation.'],
+] as const;
 
 const sections = [
-  { id: "featured-work", label: "Featured work" },
-  { id: "more-solutions", label: "More solutions" },
-  { id: "case-studies", label: "All case studies" },
-  { id: "how-we-work", label: "How we work" },
+  ['featured-work', 'Featured solutions'],
+  ['more-solutions', 'More solutions'],
+  ['case-studies', 'Case studies'],
+  ['how-we-work', 'How we work'],
 ];
 
-const steps = [
-  {
-    title: "Assess your business",
-    description: "Review the systems, workflows, costs, vendors and operational constraints behind the problem.",
-  },
-  {
-    title: "Recommend practical solutions",
-    description: "Prioritize the changes that can produce the clearest business benefit.",
-  },
-  {
-    title: "Work alongside your team",
-    description: "Coordinate implementation, vendors, documentation and ongoing ownership.",
-  },
-];
-
-function WorkDiagram() {
-  return (
-    <div className={styles.diagram} aria-hidden="true">
-      <div className={styles.diagramHeader}>
-        <span>From problem to outcome</span>
-        <span>01—03</span>
+function TopicList({ entries, featured = false }: { entries: readonly (typeof topics)[number][]; featured?: boolean }) {
+  return <div className={featured ? 'work-featured' : 'work-more'}>{entries.map(([number, issue]) => {
+    const study = caseStudies.find(item => item.number === number)!;
+    const service = serviceLinks.find(item => item.href === '/solutions/' + study.services[0]);
+    return <article id={featured ? `work-solution-${number === 6 ? 9 : number}` : undefined} className="work-topic" key={number}>
+      {featured && <CaseVisual type={study.visualType} />}
+      <div>
+        {study.status !== 'Project case study' && <StatusBadge>{study.status}</StatusBadge>}
+        <h3>{study.solution}</h3>
+        <dl className="work-facts">
+          <div><dt>The problem</dt><dd>{issue}</dd></div>
+          <div><dt>{study.status === 'In development' ? 'What we’re exploring' : 'What Utopia did'}</dt><dd>{study.solutionText}</dd></div>
+          <div><dt>{study.status === 'Project case study' ? 'What changed' : 'Intended benefits'}</dt><dd>{study.outcomes[0]}</dd></div>
+        </dl>
+        <div className="section-actions"><InlineLink href={caseHref(study)}>Read the case study</InlineLink>
+          <InlineLink href={service?.href ?? '/how-we-work'}>{service?.label ?? 'How we work'}</InlineLink>
+          {number >= 10 && number <= 12 && <InlineLink href={number === 10 ? '/products/ai-agent' : '/products/behavioral-health-application'}>Explore the product in development</InlineLink>}
+        </div>
       </div>
-      <div className={styles.diagramCanvas}>
-        <svg viewBox="0 0 380 164" fill="none" focusable="false">
-          <g className={styles.diagramGuides}>
-            <path d="M46 14v136M190 14v136M334 14v136M22 82h336" />
-          </g>
-          <g className={styles.diagramInputs}>
-            <path d="M46 38h42q10 0 17 7l30 30q7 7 17 7h15M46 82h121M46 126h42q10 0 17-7l30-30q7-7 17-7h15" />
-            <circle cx="46" cy="38" r="4" />
-            <circle cx="46" cy="82" r="4" />
-            <circle cx="46" cy="126" r="4" />
-          </g>
-          <path className={styles.diagramTrace} d="M46 82h288" />
-          <path className={styles.diagramOutputs} d="M213 82h18q10 0 17-7l30-30q7-7 17-7h39M213 82h18q10 0 17 7l30 30q7 7 17 7h39" />
-          <rect className={styles.diagramJunction} x="167" y="59" width="46" height="46" rx="12" />
-          <path className={styles.diagramCross} d="M180 82h20m-10-10v20" />
-          <g className={styles.diagramEndpoints}>
-            <rect x="330" y="34" width="8" height="8" rx="1" />
-            <rect x="330" y="78" width="8" height="8" rx="1" />
-            <rect x="330" y="122" width="8" height="8" rx="1" />
-          </g>
-        </svg>
-      </div>
-      <div className={styles.diagramLabels}>
-        <span>Problem</span>
-        <span>Solution</span>
-        <span>Outcome</span>
-      </div>
-    </div>
-  );
+    </article>;
+  })}</div>;
 }
 
 export default function SolutionsWorkPage() {
-  return (
-    <main id="main" className={styles.page}>
-      <div className="container">
-        <section className={styles.hero} aria-labelledby="work-title">
-          <div className={styles.heroCopy}>
-            <p className="eyebrow">Solutions &amp; Work</p>
-            <h1 id="work-title">Start with the problem. <em>See what changed.</em></h1>
-            <p className={styles.heroIntro}>Explore the problems organizations bring to us, the practical solutions we put in place, and the related work behind them.</p>
-            <div className={styles.heroActions}>
-              <Button href="#featured-work" icon="down">Explore featured work</Button>
-              <Button href="/assessment" secondary>Request an assessment</Button>
-            </div>
-          </div>
-          <WorkDiagram />
-        </section>
-      </div>
-
-      <nav className={styles.localNav} aria-label="Solutions and work sections">
-        <ol>
-          {sections.map(({ id, label }, index) => (
-            <li key={id}>
-              <a href={`#${id}`}>
-                <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <section className={styles.section} id="featured-work" aria-labelledby="featured-work-title">
-        <div className="container">
-          <SectionHead
-            eyebrow="Featured solutions & work"
-            title={<span id="featured-work-title">Real problems. Practical responses. Clear outcomes.</span>}
-            body="Each example begins with the issue the organization was facing, then connects the solution to the change it supported."
-          />
-          <FeaturedStack>
-            {featuredWork.map((entry, index) => (
-              <li key={entry.id}>
-                <FeaturedCard
-                  labelledBy={`work-solution-${entry.id}`}
-                  action={
-                    <Link
-                      className={styles.caseAction}
-                      href={caseHref(entry.study)}
-                      aria-label={`Read the full case study: ${entry.study.title}`}
-                    >
-                      <span>Read the full case study</span>
-                      <span className={styles.caseArrow}><ArrowRight size={21} aria-hidden="true" /></span>
-                    </Link>
-                  }
-                >
-                  <div className={styles.problem}>
-                    <div className={styles.problemHeader}>
-                      <p className={styles.label}>The problem</p>
-                    </div>
-                    <p className={styles.quote}>{entry.pain}</p>
-                    <span className={styles.featureIndex} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  </div>
-                  <div className={styles.solution}>
-                    <p className={styles.label}>The solution</p>
-                    <h3 id={`work-solution-${entry.id}`}>{entry.title}</h3>
-                    <p>{entry.description}</p>
-                  </div>
-                  <div className={styles.outcome}>
-                    <div>
-                      <p className={styles.label}>The outcome</p>
-                      <p className={styles.resultLabel}>{entry.outcomeLabel}</p>
-                      <ul className={styles.results}>
-                        {entry.outcomes.map(outcome => <li key={outcome}>{outcome}</li>)}
-                      </ul>
-                    </div>
-                    <div className={styles.relatedCase}>
-                      <p className={styles.label}>Related case study</p>
-                      <p className={styles.caseTitle}>{entry.study.title}</p>
-                    </div>
-                  </div>
-                </FeaturedCard>
-              </li>
-            ))}
-          </FeaturedStack>
-        </div>
-      </section>
-
-      <section className={`${styles.section} ${styles.more}`} id="more-solutions" aria-labelledby="more-solutions-title">
-        <div className="container">
-          <SectionHead
-            eyebrow="More problems we can help solve"
-            title={<span id="more-solutions-title">Not every engagement starts in the same place.</span>}
-            body="Some organizations begin with one immediate problem. Others need a broader assessment across systems, costs, operations and ownership."
-          />
-          <SolutionCarousel>
-            {moreSolutions.map(entry => (
-              <li key={entry.id}>
-                <article className={styles.solutionCard}>
-                  <header className={styles.solutionCardHeader}>
-                    <p className={styles.solutionPain}>{entry.pain}</p>
-                    <h3>{entry.solutionTitle}</h3>
-                  </header>
-                  <div className={styles.solutionCardBody}>
-                    <p className={styles.label}>The solution</p>
-                    <p>{entry.solutionDescription}</p>
-                    <p className={styles.label}>{entry.hasResults ? "Business benefit" : "Intended benefits"}</p>
-                    <p>{entry.benefit}</p>
-                    <div className={styles.solutionLinks}>
-                      {entry.detail && (
-                        <Link href={entry.detail.route} className={styles.textLink}>
-                          Explore {entry.detail.label.toLowerCase()} <ArrowUpRight size={16} aria-hidden="true" />
-                        </Link>
-                      )}
-                      <Link href={caseHref(entry.study)} className={styles.textLink}>
-                        {entry.study.title} <ArrowUpRight size={16} aria-hidden="true" />
-                      </Link>
-                      {entry.product && (
-                        <Link href={entry.product.href} className={styles.textLink}>
-                          {entry.product.label} <ArrowUpRight size={16} aria-hidden="true" />
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              </li>
-            ))}
-          </SolutionCarousel>
-        </div>
-      </section>
-
-      <section className={styles.section} id="case-studies" aria-labelledby="work-archive-title">
-        <div className="container">
-          <SectionHead
-            eyebrow="All case studies"
-            title={<span id="work-archive-title">Explore the complete work archive.</span>}
-            body="Browse the full collection by the type of problem, solution area or business outcome."
-          />
-          <WorkArchive entries={archiveEntries} />
-        </div>
-      </section>
-
-      <section className={`${styles.section} ${styles.process}`} id="how-we-work" aria-labelledby="work-process-title">
-        <div className="container">
-          <SectionHead
-            eyebrow="How we work"
-            title={<span id="work-process-title">Assessment first. Action next.</span>}
-            body="We start with an assessment of your business, recommend practical solutions, and work alongside your team to put them into action."
-          />
-          <ol className={styles.steps}>
-            {steps.map((step, index) => (
-              <li key={step.title}>
-                <span className={styles.stepNumber} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                <h3>{step.title}</h3>
-                <p>{step.description}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <AssessmentCTA />
-    </main>
-  );
+  return <main id="main">
+    <PageIntro label="Solutions & Work" title={title} actions={<><Button href="#featured-work" icon="down">See featured solutions</Button><Button href="/assessment" secondary>Request an assessment</Button></>}>
+      <p>{description}</p>
+    </PageIntro>
+    <nav className="section-nav" aria-label="Solutions and work sections"><div className="container">
+      {sections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+    </div></nav>
+    <section className="section" id="featured-work"><div className="container">
+      <SectionHead title="Featured solutions and related work" />
+      <TopicList entries={topics.slice(0, 6)} featured />
+    </div></section>
+    <section className="section soft" id="more-solutions"><div className="container">
+      <SectionHead title="More problems we can help with" />
+      <TopicList entries={topics.slice(6)} />
+    </div></section>
+    <section className="section" id="case-studies"><div className="container split-section">
+      <div><h2>Explore all case studies</h2><div className="section-actions"><Button href="/case-studies">View all case studies</Button><InlineLink href="/solutions">Explore services</InlineLink></div></div>
+      <ul className="lined-links">{featuredCases.map(study => <li key={study.slug}><InlineLink href={caseHref(study)}>{study.title}</InlineLink></li>)}</ul>
+    </div></section>
+    <section className="section soft" id="how-we-work"><div className="container split-section">
+      <h2>How work starts</h2><div><p>We review what’s causing the problem, agree on the priorities and work alongside your team to carry them out.</p><InlineLink href="/how-we-work">See how we work</InlineLink></div>
+    </div></section>
+    <AssessmentCTA />
+  </main>;
 }

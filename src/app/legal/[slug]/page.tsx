@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {LegalPage} from '@/components/legal-page';
+import { pageMetadata } from '@/lib/content/metadata';
 import {legalDocuments, type LegalSlug} from '@/content/legal';
 
 type Props = {params:Promise<{slug:string}>};
@@ -12,12 +13,12 @@ const descriptions:Record<LegalSlug,string> = {
 export function generateStaticParams() { return Object.keys(legalDocuments).map(slug => ({slug})); }
 export async function generateMetadata({params}:Props):Promise<Metadata> {
   const {slug} = await params;
-  if (!(slug in legalDocuments)) return {};
+  if (!Object.hasOwn(legalDocuments, slug)) return {};
   const key = slug as LegalSlug, document = legalDocuments[key], path = `/legal/${key}`;
-  return {title:`${document.title} — Utopia Tech`, description:descriptions[key], alternates:{canonical:path}, openGraph:{title:`${document.title} — Utopia Tech`, description:descriptions[key], url:path, type:'website'}, twitter:{card:'summary', title:`${document.title} — Utopia Tech`, description:descriptions[key]}};
+  return pageMetadata(path, document.title, descriptions[key]);
 }
 export default async function LegalRoute({params}:Props) {
   const {slug} = await params;
-  if (!(slug in legalDocuments)) notFound();
+  if (!Object.hasOwn(legalDocuments, slug)) notFound();
   return <LegalPage document={legalDocuments[slug as LegalSlug]}/>;
 }

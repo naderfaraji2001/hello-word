@@ -1,5 +1,5 @@
 export const caseFilters = [
-  { id: "all", label: "All work" },
+  { id: "all", label: "All case studies" },
   { id: "revenue-billing", label: "Revenue & Billing" },
   { id: "systems-integration", label: "Systems & Integration" },
   { id: "operations-automation", label: "Operations & Automation" },
@@ -30,11 +30,14 @@ export type CaseStudy = {
   title: string;
   solution: string;
   categories: readonly CaseStudyCategory[];
+  organization: string;
+  services: readonly string[];
+  related: readonly number[];
+  status: "Project case study" | "In development" | "Intended benefits";
   introduction?: string;
   challenge: string;
   solutionText: string;
   outcomeType: "results" | "intended-benefits";
   outcomes: readonly string[];
-  featuredOutcomeIndices?: readonly number[];
   visualType: CaseStudyVisualType;
 };

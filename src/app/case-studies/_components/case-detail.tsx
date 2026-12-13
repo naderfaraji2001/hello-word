@@ -1,89 +1,65 @@
-import Link from "next/link";
-import { AssessmentCTA } from "@/components/ui";
-import { caseSummary, featuredOutcomes } from "../case-studies";
-import { CaseLink, CaseOutcomes } from "./case-card";
-import type { CaseStudy } from "./case-types";
-import { CaseVisual } from "./case-visual";
-import styles from "./case-studies.module.css";
+import { AssessmentCTA, InlineLink, PageIntro, StatusBadge } from '@/components/ui';
+import { serviceLinks } from '@/content/navigation';
+import { cases } from '@/content/site';
+import { CaseCard } from './case-card';
+import type { CaseStudy } from './case-types';
+import { CaseVisual } from './case-visual';
+import styles from './case-studies.module.css';
 
-function getRelated(study: CaseStudy, studies: readonly CaseStudy[]) {
-  function relevance(candidate: CaseStudy) {
-    const sameSolution = candidate.solution === study.solution;
-    const sharedCategory = candidate.categories.some(category => study.categories.includes(category));
-    const sameVisual = candidate.visualType === study.visualType;
-    return 4 * Number(sameSolution) + 2 * Number(sharedCategory) + Number(sameVisual);
-  }
-
-  return studies
-    .filter(candidate => candidate.slug !== study.slug && relevance(candidate) > 0)
-    .sort((a, b) => relevance(b) - relevance(a) || a.number - b.number)
-    .slice(0, 3);
-}
+const labComparisons = [
+  ['Business intelligence', 'Leadership pulled together reports from separate lab, billing and finance systems.', 'A data warehouse and Microsoft reporting brought those sources into a consolidated reporting view.'],
+  ['Customer service', 'Staff transferred laboratory information to customer service using Excel.', 'A connection from the laboratory system to the customer-service platform reduced manual file handling.'],
+  ['LIS and EMR', 'Orders and results moved between separate systems through manual handoffs.', 'Interfaces connected clinical and laboratory workflows through middleware.'],
+  ['Billing', 'Separate lab and billing records had to be moved and reconciled manually.', 'An interface linked the laboratory information system with billing.'],
+];
 
 export function CaseDetail({ study, studies }: { study: CaseStudy; studies: readonly CaseStudy[] }) {
-  const hasResults = study.outcomeType === "results";
-  const outcomeHeading = hasResults ? "The Results" : "Intended Business Benefits";
-  const related = getRelated(study, studies);
+  const hasResults = study.status === 'Project case study';
+  const beforeAfter = cases.find(record => record.slug === study.slug);
+  const related = studies.filter(candidate => study.related.includes(candidate.number));
+  const nextProduct = study.number === 10 ? '/products/ai-agent' : '/products/behavioral-health-application';
 
-  return (
-    <main id="main">
-      <section className={`page-hero dark ${styles.detailHero}`}>
-        <div className="container">
-          <nav className="breadcrumb" aria-label="Breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            <Link className={styles.breadcrumbParent} href="/case-studies">Case Studies</Link>
-            <span aria-hidden="true">/</span>
-            <span aria-current="page">{study.title}</span>
-          </nav>
-          <p className="eyebrow">Case study</p>
-          <p className={`eyebrow ${styles.solutionLabel}`}>{study.solution}</p>
-          <h1>{study.title}</h1>
-          <p>{caseSummary(study)}</p>
-          <div className={`${styles.detailSummary} ${hasResults ? styles.resultsSummary : ""}`}>
-            <h2 className={styles.outcomeLabel}>{hasResults ? "Results" : outcomeHeading}</h2>
-            <CaseOutcomes outcomes={featuredOutcomes(study)} />
-          </div>
+  return <main id="main">
+    <PageIntro label={study.solution} parent={{ label: 'Case Studies', href: '/case-studies' }} title={study.title}
+      actions={<InlineLink href="/case-studies">All case studies</InlineLink>}>
+      <div className={styles.detailMeta}><StatusBadge>{study.status}</StatusBadge><span>{study.organization}</span></div>
+      <p>{study.outcomes[0]}</p>
+    </PageIntro>
+
+    <div className={`container ${styles.detailMedia}`}><CaseVisual type={study.visualType} /></div>
+    <section className="section">
+      <div className={`container ${styles.detailBody}`}>
+        <section><h2>The challenge</h2><p>{study.challenge}</p></section>
+        <section><h2>{study.status === 'In development' ? 'What we’re exploring' : 'What Utopia did'}</h2><p>{study.solutionText}</p></section>
+        <section><h2>{hasResults ? 'What changed' : 'Intended benefits'}</h2><p>{study.outcomes[0]}</p></section>
+        {study.status === 'In development' && <InlineLink href={nextProduct}>Explore the product in development</InlineLink>}
+      </div>
+    </section>
+    {beforeAfter && <section className="section soft">
+      <div className="container">
+        <h2>The workflow before and after</h2>
+        <div className={styles.beforeAfter}>
+          <article><h3>Before</h3><p>{beforeAfter.before}</p></article><article><h3>After</h3><p>{beforeAfter.after}</p></article>
         </div>
-      </section>
-
-      <section className="section">
-        <div className={`container ${styles.detailBody}`}>
-          <div className={styles.detailSection}>
-            <h2>The Challenge</h2>
-            <p>{study.challenge}</p>
-          </div>
-          <div className={styles.detailSection}>
-            <h2>Our Solution</h2>
-            <p>{study.solutionText}</p>
-          </div>
-          <div className={styles.detailSection}>
-            <h2>{outcomeHeading}</h2>
-            <CaseOutcomes outcomes={study.outcomes} />
-          </div>
-          <div className={styles.detailVisual}>
-            <CaseVisual type={study.visualType} />
-          </div>
+        {study.number === 18 && <div className="faq-list">
+          {labComparisons.map(([label, before, after]) => <details key={label}><summary>{label}<span aria-hidden="true" /></summary>
+            <div className={styles.beforeAfter}><article><h3>Before</h3><p>{before}</p></article><article><h3>After</h3><p>{after}</p></article></div>
+          </details>)}
+        </div>}
+      </div>
+    </section>}
+    <section className="section">
+      <div className="container">
+        <h2>Related services and case studies</h2>
+        <div className="section-actions">
+          {study.services.map(slug => {
+            const service = serviceLinks.find(item => item.href === '/solutions/' + slug);
+            return <InlineLink key={slug} href={service?.href ?? '/how-we-work'}>{service?.label ?? 'How we work'}</InlineLink>;
+          })}
         </div>
-      </section>
-
-      {related.length > 0 && (
-        <section className={`section ${styles.related}`}>
-          <div className="container">
-            <h2>Related Case Studies</h2>
-            <div className={styles.relatedGrid}>
-              {related.map(candidate => (
-                <article className={styles.relatedCard} key={candidate.slug}>
-                  <p className={`eyebrow ${styles.solutionLabel}`}>{candidate.solution}</p>
-                  <h3>{candidate.title}</h3>
-                  <CaseLink study={candidate} />
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-      <AssessmentCTA />
-    </main>
-  );
+        <div className={styles.grid}>{related.map(candidate => <CaseCard key={candidate.slug} study={candidate} />)}</div>
+      </div>
+    </section>
+    <AssessmentCTA title="Discuss a similar problem" />
+  </main>;
 }

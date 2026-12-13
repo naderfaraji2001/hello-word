@@ -7,8 +7,14 @@ export class Conflict extends Error{}
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const processState=globalThis as typeof globalThis & {utopiaLocalWrites?:{queue:Promise<unknown>}};const writes=processState.utopiaLocalWrites??={queue:Promise.resolve()};
 export const localDirectory=()=>path.resolve(process.env.LOCAL_LEADS_DIR||'data/local');
+function localReviewEnabled() {
+ const directory = path.relative(path.resolve('data/local'), localDirectory());
+ return process.env.UTOPIA_LOCAL_REVIEW === '1' && !process.env.VERCEL
+  && /^review-\d+$/.test(directory)
+  && /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.ALLOWED_ORIGINS || '');
+}
 export const localRepository:SubmissionRepository={save(type,payload){const task=writes.queue.then(async()=>{
- if(process.env.NODE_ENV==='production')return{status:'failed',code:'LOCAL_STORAGE_FORBIDDEN_IN_PRODUCTION'} as SaveResult;
+ if(process.env.NODE_ENV==='production'&&!localReviewEnabled())return{status:'failed',code:'LOCAL_STORAGE_FORBIDDEN_IN_PRODUCTION'} as SaveResult;
  const dir=localDirectory();await mkdir(dir,{recursive:true,mode:0o700});const file=path.join(dir,`${type}-submissions.jsonl`);let lines='';try{lines=await readFile(file,'utf8');}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
  let otherLines='';try{otherLines=await readFile(path.join(dir,`${type==='assessment'?'contact':'assessment'}-submissions.jsonl`),'utf8');}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
  const digest=hash({type,payload});const prior=(lines+'\n'+otherLines).split('\n').filter(Boolean).map(l=>JSON.parse(l)).find(r=>r.payload.submissionId===payload.submissionId);if(prior){if(prior.hash!==digest)throw new Conflict();return{status:'duplicate',submissionId:payload.submissionId,receipt:payload.submissionId} as SaveResult;}

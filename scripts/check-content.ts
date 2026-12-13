@@ -1,5 +1,49 @@
-import {readFileSync,existsSync} from 'node:fs';import pages from '../src/content/pages.json';import {services,cases,products} from '../src/content/site';
-const routes=new Set(pages.map(p=>p.route));if(routes.size!==32)throw Error('Expected 32 template records');for(const p of pages){if(!p.seoTitle||!p.description)throw Error('Missing SEO '+p.route);if(p.route.startsWith('/solutions/')||p.route.startsWith('/industries/')||p.route.startsWith('/case-studies/')||p.route.startsWith('/resources/'))if(p.body.length<1000)throw Error('Incomplete body '+p.route);if(/Internal client association|Attribution: pending|Source: S\d|Show the actual|Do not publish/.test(p.body))throw Error('Editorial leak '+p.route);}
-for(const p of ['hero-operations-overhead.webp','founder.webp','event.webp'])if(!existsSync('public/media/'+p))throw Error('Missing '+p);if(services.length!==5||cases.length!==4||products.length!==1)throw Error('Inventory mismatch');const home=readFileSync('src/app/page.tsx','utf8');if(!home.includes('Healthcare works'))throw Error('Hero missing');console.log('PASS: 32 records, 5 services, 3 industries, 4 cases, 3 full articles; assets and editorial boundaries.');
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import pages from '../src/content/pages.json';
+import { services, products } from '../src/content/site';
+import { caseHref, caseStudies } from '../src/app/case-studies/case-studies';
+import { legalDocuments } from '../src/content/legal';
 
-for(const p of ['app-board-1.png','app-board-2.png','app-board-3.png','behavioral-health-showcase.webp','behavioral-health-showcase-mobile.webp'])if(!existsSync('public/media/products/'+p))throw Error('Missing product asset '+p);if(routes.has('/solutions/patient-engagement'))throw Error('Legacy product route must redirect, not duplicate content');
+const records = pages.filter(page => page.route.startsWith('/') && !page.route.startsWith('/case-studies/'));
+const routes = [
+  ...records.map(page => page.route),
+  ...caseStudies.map(caseHref),
+  ...Object.keys(legalDocuments).map(slug => '/legal/' + slug),
+  '/solutions-work',
+];
+assert.equal(routes.length, new Set(routes).size, 'Public routes are unique');
+assert.equal(routes.length, 53);
+assert.equal(caseStudies.length, 21);
+assert.equal(caseStudies.filter(study => study.status === 'In development').length, 3);
+assert.equal(caseStudies.filter(study => study.status === 'Intended benefits').length, 1);
+assert.equal(services.length, 5);
+assert.equal(products.length, 2);
+assert.equal(records.filter(page => page.route.startsWith('/industries/')).length, 3);
+assert.equal(records.filter(page => page.route.startsWith('/resources/')).length, 3);
+assert(!routes.includes('/solutions/patient-engagement'), 'The legacy product URL must redirect');
+
+for (const page of records) {
+  assert(page.seoTitle && page.description, 'Missing metadata for ' + page.route);
+  if (page.route.startsWith('/resources/')) assert(page.body.length >= 1000, 'Incomplete article ' + page.route);
+  assert(!/\p{Script=Arabic}|Internal client association|Attribution: pending|Source: S\d|Show the actual/u.test(page.body), 'Editorial leak ' + page.route);
+}
+for (const study of caseStudies) {
+  assert(study.challenge && study.solutionText && study.outcomes.length && study.services.length && study.categories.length, study.slug);
+  assert(!/\p{Script=Arabic}|\d+%|\$\d/u.test([study.title, study.challenge, study.solutionText, ...study.outcomes].join(' ')), 'Unreviewed case copy ' + study.slug);
+  for (const related of study.related) assert(caseStudies.some(item => item.number === related), 'Missing related case for ' + study.slug);
+}
+
+const media = ['utopia-header-dark.png', 'utopia-header-color.png', 'utopia-footer-wordmark.png', 'utopia-social.png', 'hero-operations-overhead.webp', 'founder.webp', 'event.webp',
+  'products/app-board-1.png', 'products/app-board-2.png', 'products/app-board-3.png',
+  'products/behavioral-health-showcase.webp', 'products/ai-agent.png'];
+for (const path of media) assert(existsSync('public/media/' + path), 'Missing public asset ' + path);
+assert(existsSync('src/app/fonts/MonaSans-Variable.woff2') && existsSync('src/app/fonts/OFL.txt'), 'Missing local font or license');
+
+const inventoryPath = process.argv[2];
+if (inventoryPath) {
+  const inventory = readFileSync(inventoryPath, 'utf8').split(/\r?\n/)
+    .map(line => line.split(',')).filter(([, , status]) => status === 'live-200').map(([, route]) => route);
+  assert.deepEqual([...routes].sort(), inventory.sort(), 'Public routes differ from the supplied route inventory');
+}
+console.log('PASS: 53 public routes, 21 cases, 5 service details, 3 industry details, 2 products, 3 guides, and required assets.');

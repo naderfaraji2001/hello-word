@@ -1,10 +1,77 @@
-import {test,expect} from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
 
-test('comparison full endpoints, pointer capture, keyboard and responsive layers for every case',async({page})=>{const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));for(const width of [1440,390]){await page.setViewportSize({width,height:900});await page.goto('/');await page.waitForLoadState('networkidle');const track=page.getByRole('slider',{name:'Compare before and after'});for(let i=0;i<4;i++){await page.getByRole('tab').nth(i).click();await track.scrollIntoViewIfNeeded();await track.focus();for(const [key,value] of [['Home','0'],['End','100']] as const){await page.keyboard.press(key);await expect(track).toHaveAttribute('aria-valuenow',value);await expect(page.locator(value==='0'?'.compare-layer.before':'.compare-layer.after')).toHaveAttribute('aria-hidden','true');await page.locator('.comparison').screenshot({path:`docs/qa/comparison-${width}-case${i}-${value}.png`});}const b=(await track.boundingBox())!;await page.mouse.click(b.x+b.width/2,b.y+b.height/2);await expect(track).toHaveAttribute('aria-valuenow','50');await page.locator('.comparison').screenshot({path:`docs/qa/comparison-${width}-case${i}-50.png`});await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x-25,b.y+b.height/2);await page.mouse.up();await expect(track).toHaveAttribute('aria-valuenow','0');await page.mouse.move(b.x+10,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width+25,b.y+b.height/2);await page.mouse.up();await expect(track).toHaveAttribute('aria-valuenow','100');await page.keyboard.press('ArrowLeft');await expect(track).toHaveAttribute('aria-valuenow','99');const contained=await page.locator('.compare-layer.before .case-art-node').evaluateAll(nodes=>nodes.every(node=>{const a=node.getBoundingClientRect(),b=node.closest('.comparison')!.getBoundingClientRect();return a.left>=b.left&&a.right<=b.right&&a.top>=b.top&&a.bottom<=b.bottom}));expect(contained).toBe(true);}await page.setViewportSize({width:768,height:900});await expect(track).toHaveAttribute('aria-valuenow','99');}expect(errors).toEqual([]);});
+test('product pages retain the original concept boards and an accessible preview dialog', async ({ page }) => {
+  await page.goto('/products');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('link', { name: 'Explore the behavioral health application' }).click();
+  await expect(page.locator('.page-hero').getByText('In development', { exact: true })).toBeVisible();
+  for (const [index, action] of ['View onboarding concepts', 'View patient concepts', 'View case-manager concepts'].entries()) {
+    const control = page.getByRole('button', { name: action });
+    await control.click();
+    const dialog = page.getByRole('dialog', { name: 'Interface concept preview' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('img')).toHaveAttribute('src', `/media/products/app-board-${index + 1}.png`);
+    await page.keyboard.press('Escape');
+    await expect(dialog).not.toBeVisible();
+    await expect(control).toBeFocused();
+  }
+  await page.locator('.page-hero').getByRole('link', { name: 'Discuss the application' }).click();
+  await expect(page.getByLabel('Topic')).toHaveValue('patient-engagement');
+  await page.goto('/products/ai-agent');
+  await page.getByRole('button', { name: 'View the interface concept' }).click();
+  await expect(page.getByRole('dialog').getByRole('img')).toHaveAttribute('src', '/media/products/ai-agent.png');
+  await page.getByRole('button', { name: 'Close concept preview' }).click();
+  await page.locator('.page-hero').getByRole('link', { name: 'Discuss the AI Agent' }).click();
+  await expect(page.getByLabel('Topic')).toHaveValue('lab-assistant');
+});
 
-test('touch comparison reaches edges without blocking surrounding page scroll',async({browser})=>{const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});const page=await context.newPage();await page.goto('/');await page.waitForLoadState('networkidle');const slider=page.getByRole('slider');await slider.scrollIntoViewIfNeeded();const b=(await slider.boundingBox())!;const cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:b.x+b.width+5,y:b.y+b.height/2}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await expect(slider).toHaveAttribute('aria-valuenow','100');await page.touchscreen.tap(b.x,b.y+b.height/2);await expect(slider).toHaveAttribute('aria-valuenow','0');const y=await page.evaluate(()=>scrollY);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:15,y:650}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:15,y:250}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(y);await context.close();});
+test('the connected lab case comparison works on mobile and with keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/case-studies/healthquest-connected-operations');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  const summary = page.locator('summary').filter({ hasText: 'Business intelligence' });
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Leadership pulled together reports', { exact: false })).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Leadership pulled together reports', { exact: false })).not.toBeVisible();
+  for (const label of ['Customer service', 'LIS and EMR', 'Billing']) {
+    const disclosure = page.locator('summary').getByText(label, { exact: true });
+    await disclosure.click();
+    await expect(disclosure).toBeVisible();
+  }
+});
 
-test('one cumulative process state stays synchronized forward, backward, refresh and resize',async({page})=>{await page.goto('/how-we-work');await page.waitForLoadState('networkidle');const root=page.locator('.process-grid');const top=await root.evaluate(el=>el.getBoundingClientRect().top+scrollY-80);async function assertSync(){const state=await root.evaluate(el=>({count:Number((el as HTMLElement).dataset.reached),rows:Array.from(el.querySelectorAll('.process-list li')).map(n=>(n as HTMLElement).dataset.state),layers:Array.from(el.querySelectorAll('.funnel-layer')).map(n=>(n as HTMLElement).dataset.state)}));expect(state.rows).toEqual(state.layers);expect(state.rows).toEqual(Array.from({length:4},(_,i)=>i<state.count?'reached':'future'));return state.count;}for(const progress of [0,.15,.4,.65,1,.65,.4,.15,0]){await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),top+progress*990);await page.waitForTimeout(180);const count=await assertSync();if(progress===0)expect(count).toBe(0);if(progress===1)expect(count).toBe(4);}await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),top+500);await page.reload();await page.waitForLoadState('networkidle');await assertSync();for(const width of [1024,768,390]){await page.setViewportSize({width,height:900});await page.waitForTimeout(350);await assertSync();expect(await page.locator('.pin-spacer').count()).toBe(0);}const mobile=await root.evaluate(el=>({top:el.getBoundingClientRect().top+scrollY,height:el.getBoundingClientRect().height}));await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),mobile.top-585-10);await page.waitForTimeout(200);expect(await assertSync()).toBe(0);await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),mobile.top+mobile.height-585+10);await page.waitForTimeout(200);expect(await assertSync()).toBe(4);await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(200);expect(await assertSync()).toBe(4);});
+test('cookie settings show essential storage and return focus after Escape', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Cookie notice' })).toBeVisible();
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByRole('region', { name: 'Cookie notice' })).toHaveCount(0);
+  const settings = page.getByRole('button', { name: 'Cookie Settings' });
+  await settings.click();
+  const dialog = page.getByRole('dialog', { name: 'Cookie preferences' });
+  await expect(dialog.getByText('Always on')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Cookie notice' })).toHaveCount(0);
+});
 
-test('services and product routes, original artwork, viewer and responsive layout',async({page,request})=>{const redirect=await request.get('/solutions/patient-engagement',{maxRedirects:0});expect(redirect.status()).toBe(308);expect(redirect.headers().location).toBe('/products/behavioral-health-application');for(const width of [390,768,1024,1440]){await page.setViewportSize({width,height:900});for(const route of ['/','/solutions','/solutions/integrations','/solutions/engagement-workflows','/products','/products/behavioral-health-application']){await page.goto(route);await page.waitForLoadState('networkidle');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),route+' '+width).toBe(true);}await expect(page.locator('.original-board')).toHaveCount(3);await expect(page.locator('.board-scroll img')).toHaveCount(3);await page.getByRole('button',{name:'Enlarge original design board'}).first().click();await expect(page.getByRole('dialog')).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).not.toBeVisible();await expect(page.getByRole('button',{name:'Enlarge original design board'}).first()).toBeFocused();}await page.emulateMedia({reducedMotion:'reduce'});const a11y=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect(a11y.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);});
+test('archive topic, status, empty state, Back and reload share the same records', async ({ page }) => {
+  await page.goto('/case-studies');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  const count = page.getByRole('status');
+  await expect(count).toHaveText('21 case studies');
+  await page.getByRole('button', { name: 'Patient Engagement', exact: true }).click();
+  await expect(count).toHaveText('2 case studies');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Patient Engagement' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('Project case study');
+  await expect(count).toHaveText('0 case studies');
+  await expect(page.getByText('No case studies match these filters.')).toBeVisible();
+  await page.goBack();
+  await expect(count).toHaveText('2 case studies');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(count).toHaveText('21 case studies');
+  await expect(page.getByRole('heading', { name: 'Work in development and intended benefits' })).toBeVisible();
+});

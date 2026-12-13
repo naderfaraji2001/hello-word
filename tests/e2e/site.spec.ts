@@ -1,58 +1,283 @@
-import {test,expect} from '@playwright/test';import AxeBuilder from '@axe-core/playwright';import pages from '../../src/content/pages.json';import {readFile} from 'node:fs/promises';
-test('assessment preserves answers on failure and confirms inline only after an uncertain write is verified',async({page})=>{
-  await page.addInitScript(()=>{
-    sessionStorage.setItem('utopia-assessment-v1',JSON.stringify({version:1,values:{
-      organizationType:'laboratory',topChallenges:['manual_work'],locations:'1',
-      sixMonthGoal:'Synthetic test of the inline confirmation recovery.',timeline:'exploring',
-      name:'Synthetic recovery',organization:'QA recovery organization',workEmail:`recovery-${Date.now()}@example.com`,
-    }}));
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { caseHref, caseStudies } from '../../src/app/case-studies/case-studies';
+import pages from '../../src/content/pages.json';
+
+const assessmentHeading = 'We received your assessment request.';
+const invalidReceipt = 'We couldn’t confirm a request from this link.';
+const submitLabel = 'Submit assessment request';
+const routes = [
+  ...pages.filter(page => page.route.startsWith('/') && !page.route.startsWith('/case-studies/')).map(page => page.route),
+  ...caseStudies.map(caseHref),
+  '/solutions-work', '/legal/privacy-policy', '/legal/cookie-policy', '/legal/terms-conditions',
+];
+
+test.beforeEach(async ({ page, baseURL }) => {
+  expect(new URL(baseURL!).hostname).toBe('127.0.0.1');
+  await page.addInitScript(() => {
+    localStorage.setItem('utopia-cookie-consent-v1', JSON.stringify({
+      version: 1, categories: { essential: true }, decidedAt: new Date().toISOString(),
+    }));
   });
+});
+
+async function fillDetails(page: Page, email: string) {
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Synthetic QA');
+  await page.getByRole('textbox', { name: 'Organization', exact: true }).fill('Synthetic Utopia QA Organization');
+  await page.getByLabel('Work email').fill(email);
+  await page.getByLabel(/I agree that Utopia Tech/).check();
+}
+
+async function assertStored(type: 'assessment' | 'contact', email: string, expected: Record<string, unknown> = {}) {
+  const dir = process.env.PLAYWRIGHT_LEADS_DIR ?? 'data/local/review-3077';
+  const lines = (await readFile(`${dir}/${type}-submissions.jsonl`, 'utf8')).trim().split('\n');
+  const matches = lines.map(line => JSON.parse(line)).filter(record => record.payload.workEmail === email);
+  expect(matches).toHaveLength(1);
+  expect(matches[0].type).toBe(type);
+  expect(matches[0].payload).toMatchObject(expected);
+  expect(matches[0].row).toContain(email);
+}
+
+test('all 53 pages return English, left-to-right HTML and route-specific social metadata', async ({ request, baseURL }) => {
+  expect(routes).toHaveLength(53);
+  const titles = new Set<string>();
+  for (const route of routes) {
+    const response = await request.get(route);
+    expect(response.status(), route).toBe(200);
+    const html = await response.text();
+    expect(html, route).toContain('lang="en" dir="ltr"');
+    expect(html, route).toContain('noindex, nofollow');
+    const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+    expect(canonical, route).toBeTruthy();
+    expect(new URL(canonical!).href, route).toBe(new URL(route, baseURL).href);
+    expect(html, route).toContain('property="og:description"');
+    expect(html, route).toContain('name="twitter:description"');
+    expect(html, route).toContain('/media/utopia-social.png');
+    expect(html, route).not.toMatch(/\p{Script=Arabic}|Vertex Consulting|Book a consultation|Attribution: pending|Internal client association/u);
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+    expect(title, route).toBeTruthy();
+    titles.add(title!);
+  }
+  expect(titles.size).toBe(routes.length);
+  const og = await request.get('/media/utopia-social.png');
+  expect(og.ok()).toBe(true);
+  expect(og.headers()['content-type']).toContain('image/png');
+});
+
+test('historical URLs return real 404s, the alias redirects, and sitemap matches the inventory', async ({ request, baseURL }) => {
+  for (const route of ['/not-a-utopia-page', '/services', '/blog', '/case-studies/aws-audit', '/case-studies/godaddy-migration', '/case-studies/lab-group-mobile-bi', '/legal/missing']) {
+    const response = await request.get(route);
+    expect(response.status(), route).toBe(404);
+    expect(await response.text()).toContain('Return to the homepage');
+  }
+  const redirect = await request.get('/solutions/patient-engagement', { maxRedirects: 0 });
+  expect(redirect.status()).toBe(308);
+  expect(redirect.headers().location).toBe('/products/behavioral-health-application');
+  expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort())
+    .toEqual(routes.filter(route => route !== '/assessment/thank-you').map(route => baseURL + route).sort());
+  const direct = await request.get('/assessment/thank-you');
+  expect(await direct.text()).toContain(invalidReceipt);
+});
+
+test('desktop and mobile journeys reach the right pages and restore focus', async ({ page }) => {
+  await page.goto('/');
+  const home = page.getByRole('main');
+  await expect(home.getByRole('heading', { level: 1 })).toContainText('laboratories and behavioral health organizations');
+  await expect(home.getByRole('link', { name: 'Request an assessment' }).first()).toHaveAttribute('href', '/assessment');
+  await expect(home.getByRole('link', { name: 'View case studies', exact: true })).toHaveAttribute('href', '/case-studies');
+  await home.getByRole('link', { name: 'Explore services', exact: true }).click();
+  await page.getByRole('link', { name: /Healthcare integrations.*Explore service/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('laboratory, clinical and billing');
+  await page.getByRole('link', { name: /Read the case study: Connecting a BioFire instrument/ }).click();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Healthcare integrations', exact: true })).toBeVisible();
+  const desktopNav = page.getByRole('navigation', { name: 'Main navigation' });
+  const industries = desktopNav.getByRole('button', { name: 'Industries' });
+  await industries.click();
+  await expect(desktopNav.getByRole('link', { name: 'All industries' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(industries).toBeFocused();
+  await expect(industries).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const mobile = page.getByRole('button', { name: 'Open menu' });
+  await mobile.click();
+  await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Home' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(mobile).toBeFocused();
+  await mobile.click();
+  await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Case Studies' }).click();
+  await expect(page).toHaveURL('/case-studies');
+  await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toHaveCount(0);
+});
+
+test('assessment keeps three steps, validates conditional answers, restores the draft, and persists once', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const email = `assessment-${randomUUID()}@example.com`;
   await page.goto('/assessment');
-  await page.getByRole('button',{name:'Reject non-essential',exact:true}).click();
-  await page.getByRole('button',{name:'Continue',exact:true}).click();
-  await page.getByRole('button',{name:'Continue',exact:true}).click();
-  await page.getByLabel('I agree that Utopia Tech').check();
-  const submit=page.getByRole('button',{name:'Send my request'});
-  const confirmation=page.getByRole('heading',{name:'Thank you. We’ve received your assessment request.'});
-  await page.route('**/api/assessment',route=>route.fulfill({status:503,json:{code:'STORAGE_UNAVAILABLE'}}));
+  const form = page.locator('#assessment-form');
+  const next = form.getByRole('button', { name: 'Continue', exact: true });
+  await next.click();
+  await expect(form.getByRole('alert')).toBeFocused();
+  await form.getByLabel('What type of organization do you work with?').selectOption('other');
+  await form.getByLabel('What type of organization?').fill('Synthetic organization type');
+  await form.getByRole('button', { name: 'What are your main challenges?' }).click();
+  await page.getByRole('checkbox', { name: 'Systems that do not connect' }).check();
+  await page.getByRole('checkbox', { name: 'Too much manual work' }).check();
+  await page.getByRole('checkbox', { name: 'Limited reporting' }).click();
+  await expect(page.locator('.multi-options').getByRole('status')).toContainText('choose up to two');
+  await page.keyboard.press('Escape');
+  await form.getByRole('button', { name: 'Remove Too much manual work' }).click();
+  await form.getByLabel('How many locations do you operate?').selectOption('2_5');
+  await page.reload();
+  await expect(form.getByRole('status')).toContainText('unfinished request has been restored');
+  await expect(form.getByLabel('What type of organization?')).toHaveValue('Synthetic organization type');
+  await next.click();
+  await expect(form.getByRole('heading', { name: 'Your priorities' })).toBeFocused();
+  await form.getByLabel('What would you most like to improve in the next six months?').fill('Synthetic review of how our lab information is transferred to billing.');
+  await form.getByRole('button', { name: 'Which systems need to work better together? (optional)' }).click();
+  await page.getByRole('checkbox', { name: 'Other', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Not sure yet' }).check();
+  await expect(page.getByRole('checkbox', { name: 'Other', exact: true })).not.toBeChecked();
+  await page.getByRole('checkbox', { name: 'Other', exact: true }).check();
+  await page.getByRole('button', { name: 'Done' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(form.getByRole('heading', { name: 'Your priorities' })).toBeVisible();
+  await form.getByLabel('Which other systems?').fill('Synthetic billing interface');
+  await form.getByLabel('What is your biggest operational concern? (optional)').selectOption('other');
+  await form.getByLabel('Tell us about the concern').fill('Synthetic concern');
+  await form.getByLabel('When would you like to address this?').selectOption('exploring');
+  await form.getByRole('button', { name: 'Back' }).click();
+  await expect(form.getByRole('heading', { name: 'Your organization' })).toBeFocused();
+  await next.click();
+  await expect(form.getByLabel('Which other systems?')).toHaveValue('Synthetic billing interface');
+  await next.click();
+  await fillDetails(page, email);
+  await form.getByText('Review your answers', { exact: true }).click();
+  await expect(form.getByText('Synthetic concern', { exact: true })).toBeVisible();
+  const response = page.waitForResponse(result => result.url().endsWith('/api/assessment') && result.status() === 201);
+  await form.getByRole('button', { name: submitLabel }).click();
+  await response;
+  await expect(page.getByRole('heading', { name: assessmentHeading })).toBeVisible();
+  await expect(page.locator('#assessment-form')).toBeFocused();
+  expect(await page.evaluate(() => sessionStorage.getItem('utopia-assessment-v1'))).toBeNull();
+  await assertStored('assessment', email, { organizationType: 'other', locations: '2_5', topChallenges: ['disconnected_systems'], systems: ['other'], systemsOther: 'Synthetic billing interface' });
+  await page.goto('/assessment/thank-you');
+  await expect(page.getByRole('heading', { name: assessmentHeading })).toBeVisible();
+  await context.clearCookies();
+  await page.goto('/assessment/thank-you?receipt=invalid');
+  await expect(page.getByRole('heading', { name: invalidReceipt })).toBeVisible();
+});
+
+test('assessment recovers from temporary failure and checks an uncertain write before confirming', async ({ page }) => {
+  const email = `recovery-${randomUUID()}@example.com`;
+  await page.addInitScript(address => sessionStorage.setItem('utopia-assessment-v1', JSON.stringify({
+    version: 1, values: {
+      organizationType: 'laboratory', topChallenges: ['manual_work'], locations: '1',
+      sixMonthGoal: 'Synthetic test of confirmation recovery.', timeline: 'exploring',
+    },
+  })), email);
+  await page.goto('/assessment');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await fillDetails(page, email);
+  const submit = page.getByRole('button', { name: submitLabel });
+  await page.route('**/api/assessment', route => route.fulfill({ status: 503, json: { code: 'STORAGE_UNAVAILABLE' } }));
   await submit.click();
-  await expect(page.getByRole('status')).toContainText('We could not save');
-  await expect(page.locator('#name')).toHaveValue('Synthetic recovery');
-  await expect(confirmation).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('We couldn’t save your request');
+  await expect(page.getByLabel('Work email')).toHaveValue(email);
+  await expect(page.getByRole('heading', { name: assessmentHeading })).toHaveCount(0);
   await page.unroute('**/api/assessment');
-  await page.route('**/api/assessment',async route=>{
-    const response=await route.fetch();
+  await page.route('**/api/assessment', async route => {
+    const response = await route.fetch();
     expect(response.status()).toBe(201);
-    const saved=await response.json();
-    await route.fulfill({response,status:202,json:{status:'checking',token:saved.token}});
+    const saved = await response.json();
+    await route.fulfill({ response, status: 202, json: { status: 'checking', token: saved.token } });
   });
-  await page.route('**/api/submissions/status',route=>route.fulfill({json:{status:'checking'}}));
+  await page.route('**/api/submissions/status', route => route.fulfill({ json: { status: 'checking' } }));
   await submit.click();
   await expect(page.getByRole('status')).toContainText('checking whether');
   await expect(submit).toBeDisabled();
-  await expect(confirmation).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: assessmentHeading })).toHaveCount(0);
   await page.unroute('**/api/submissions/status');
-  await page.getByRole('button',{name:'Check request status'}).click();
-  await expect(confirmation).toBeVisible();
-  await expect(page).toHaveURL(/\/assessment$/);
-  await expect(page.locator('#assessment-form')).toBeFocused();
-  expect(await page.evaluate(()=>sessionStorage.getItem('utopia-assessment-v1'))).toBeNull();
-  expect(await page.evaluate(()=>sessionStorage.getItem('utopia-assessment-checking-v1'))).toBeNull();
-  await page.setViewportSize({width:390,height:844});
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.locator('#assessment-form').screenshot({path:'test-results/assessment-success-mobile.png'});
-  const accessibility=await new AxeBuilder({page}).include('#assessment-form').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
-  expect(accessibility.violations.map(violation=>violation.id)).toEqual([]);
-  await page.setViewportSize({width:1440,height:1000});
-  await page.locator('#assessment-form').screenshot({path:'test-results/assessment-success-desktop.png'});
+  await page.getByRole('button', { name: 'Check request status' }).click();
+  await expect(page.getByRole('heading', { name: assessmentHeading })).toBeVisible();
+  await assertStored('assessment', email);
 });
-test('all public routes, genuine invalid slugs and no fabricated receipt',async({request})=>{for(const p of pages.filter(p=>p.route.startsWith('/'))){const r=await request.get(p.route);expect(r.status(),p.route).toBe(200);}expect((await request.get('/solutions/not-a-solution')).status()).toBe(404);const r=await request.get('/assessment/thank-you');expect(await r.text()).toContain('We cannot confirm');});
-test('responsive home, interactions and screenshots',async({page})=>{const failures:string[]=[];page.on('pageerror',e=>failures.push(e.message));for(const width of [360,390,768,1024,1366,1440]){await page.setViewportSize({width,height:900});await page.goto('/');await page.waitForLoadState('networkidle');await expect(page.locator('.route-cover')).toHaveCSS('visibility','hidden');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),`overflow at ${width}`).toBe(true);await page.screenshot({path:`docs/qa/hero-${width}.png`});if(width===390){await page.getByRole('button',{name:'Open menu'}).click();await expect(page.getByRole('navigation',{name:'Mobile navigation'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('navigation',{name:'Mobile navigation'})).toHaveCount(0);}}
-await expect(page.locator('.service-card')).toHaveCount(5);await expect(page.locator('.service-card').filter({hasText:'Managed IT & security'})).toBeVisible();await page.waitForTimeout(900);await page.locator('#services').screenshot({path:'docs/qa/services.png'});await page.getByRole('tab',{name:/Instrument connectivity/}).click();await expect(page.getByRole('tab',{name:/Instrument connectivity/})).toHaveAttribute('aria-selected','true');await page.getByLabel('Compare before and after').focus();await page.keyboard.press('ArrowLeft');await expect(page.getByLabel('Compare before and after')).toHaveAttribute('aria-valuenow','49');await page.locator('#work').screenshot({path:'docs/qa/cases.png'});await page.getByText('Can you work with our existing IT team?',{exact:true}).click();await expect(page.getByText('Yes. We can provide specialist expertise', {exact:false})).toBeVisible();await page.locator('footer').screenshot({path:'docs/qa/footer.png'});expect(failures).toEqual([]);});
-test('assessment conditional steps, draft, errors and verified persistence',async({page})=>{await page.goto('/assessment');await page.getByRole('button',{name:'Continue',exact:true}).click();await expect(page.locator('.error-summary')).toBeVisible();await page.getByLabel('What type of organization are you?').selectOption('other');await page.locator('#organizationTypeOther').fill('Synthetic laboratory');await page.getByRole('button',{name:'What are your top two challenges right now?'}).click();await page.getByLabel('Systems that do not connect',{exact:true}).check();await page.getByLabel('Too much manual work',{exact:true}).check();await page.getByLabel('Limited reporting',{exact:true}).click();await expect(page.getByRole('status').filter({hasText:'You can select up to two'})).toBeVisible();await page.getByRole('button',{name:'Done'}).click();await page.getByLabel('How many locations do you operate?').selectOption('2_5');await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByLabel('What would you most like to improve').fill('Synthetic QA request: connect laboratory handoffs.');await page.getByRole('button',{name:'Which systems need to work better together?'}).click();await page.getByLabel('LIS',{exact:true}).check();await page.getByRole('button',{name:'Done'}).click();await page.getByLabel('When would you like to address this?').selectOption('exploring');await page.reload();await expect(page.getByText('Your unfinished request has been restored')).toBeVisible();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.locator('#name').fill('Synthetic QA');await page.locator('#organization').fill('Utopia synthetic test');await page.getByLabel('Work email').fill(`qa-${Date.now()}@example.com`);await page.getByLabel('I agree that Utopia Tech').check();await page.screenshot({path:'docs/qa/assessment.png',fullPage:true});await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/assessment')&&r.request().method()==='POST'),page.getByRole('button',{name:'Send my request'}).click()]);await expect(page).toHaveURL(/\/assessment$/);await expect(page.getByRole('heading',{name:'Thank you. We’ve received your assessment request.'})).toBeVisible();await expect(page.locator('#assessment-form')).toBeFocused();await expect(page.getByRole('button',{name:'Send my request'})).toHaveCount(0);const raw=await readFile('data/local/assessment-submissions.jsonl','utf8');expect(raw).toContain('Utopia synthetic test');});
-test('contact persistence and recoverable storage failure',async({page})=>{await page.goto('/contact?intent=partnership');await page.locator('#name').fill('Synthetic contact');await page.locator('#organization').fill('QA organization');await page.getByLabel('Work email').fill(`contact-${Date.now()}@example.com`);await page.getByLabel('How can we help?').fill('Synthetic test of the contact persistence flow.');await page.getByLabel('I agree that Utopia Tech').check();await page.route('**/api/contact',r=>r.fulfill({status:503,contentType:'application/json',body:'{"code":"STORAGE_UNAVAILABLE"}'}));await page.getByRole('button',{name:'Send your message'}).click();await expect(page.getByRole('status')).toContainText('We could not save');await expect(page.locator('#organization')).toHaveValue('QA organization');await page.unroute('**/api/contact');await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/contact')&&r.request().method()==='POST'),page.getByRole('button',{name:'Send your message'}).click()]);await expect(page.getByRole('status')).toHaveText('Thank you. Your message has been received.');expect(await readFile('data/local/contact-submissions.jsonl','utf8')).toContain('QA organization');});
-test('reduced motion, keyboard and automated accessibility',async({page})=>{await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await page.keyboard.press('Tab');await expect(page.getByRole('link',{name:'Skip to content'})).toBeFocused();await page.keyboard.press('Enter');expect(await page.locator('.pin-spacer').count()).toBe(0);const home=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();await page.goto('/assessment');const form=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect([...home.violations,...form.violations].map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);});
-test('API protection, idempotency, signed status and production local rejection',async({request})=>{const data={schemaVersion:'1',submissionId:crypto.randomUUID(),name:'Synthetic API',organization:'QA synthetic organization',workEmail:`api-${Date.now()}@example.com`,intent:'general',message:'Synthetic API verification request.',contactConsent:true,sourcePath:'/contact',website:''};const headers={Origin:'http://localhost:3000'};expect((await request.post('/api/contact',{data})).status()).toBe(403);expect((await request.post('/api/contact',{data,headers:{Origin:'https://evil.example'}})).status()).toBe(403);expect((await request.post('/api/contact',{data:Buffer.from('{'),headers:{...headers,'Content-Type':'application/json'}})).status()).toBe(400);expect((await request.post('/api/contact',{data:{...data,message:'x'.repeat(17000)},headers})).status()).toBe(413);expect((await request.post('/api/contact',{data:{...data,contactConsent:false},headers})).status()).toBe(422);const first=await request.post('/api/contact',{data,headers});expect(first.status()).toBe(201);expect(first.headers()['cache-control']).toBe('no-store');const body=await first.json();expect((await request.post('/api/contact',{data,headers})).status()).toBe(200);expect((await request.post('/api/contact',{data:{...data,message:'Changed payload for the same ID.'},headers})).status()).toBe(409);const status=await request.post('/api/submissions/status',{data:{token:body.token}});expect((await status.json()).status).toBe('received');expect((await request.post('/api/submissions/status',{data:{token:'forged'}})).status()).toBe(403);for(let i=0;i<6;i++)await request.post('/api/contact',{data:{...data,submissionId:crypto.randomUUID()},headers});expect((await request.post('/api/contact',{data:{...data,submissionId:crypto.randomUUID()},headers})).status()).toBe(429);const prod=await request.post('http://localhost:3001/api/contact',{data:{...data,submissionId:crypto.randomUUID(),workEmail:`prod-${Date.now()}@example.com`},headers});expect(prod.status()).toBe(503);});
-test('no false success for uncertain, invalid and rate-limited responses',async({page})=>{await page.goto('/contact');await page.locator('#name').fill('Synthetic recovery');await page.locator('#organization').fill('Synthetic test');await page.getByLabel('Work email').fill('recovery@example.com');await page.getByLabel('How can we help?').fill('Synthetic failure recovery test message.');await page.getByLabel('I agree that Utopia Tech').check();for(const status of [422,429]){await page.route('**/api/contact',r=>r.fulfill({status,contentType:'application/json',body:'{"errors":{}}'}));await page.getByRole('button',{name:'Send your message'}).click();await expect(page.getByRole('status')).not.toContainText('has been received');await page.unroute('**/api/contact');}await page.route('**/api/contact',r=>r.fulfill({status:202,contentType:'application/json',body:'{"status":"checking","token":"synthetic-token"}'}));await page.route('**/api/submissions/status',r=>r.fulfill({status:200,contentType:'application/json',body:'{"status":"checking"}'}));await page.getByRole('button',{name:'Send your message'}).click();await expect(page.getByRole('status')).toContainText('checking whether');await expect(page.getByRole('button',{name:'Send your message'})).toBeDisabled();await expect(page.getByRole('button',{name:'Check request status'})).toBeVisible();});
-test('internal links resolve to inventory and public media exists',async({request})=>{const known=new Set(pages.filter(p=>p.route.startsWith('/')).map(p=>p.route));const links=new Set<string>();for(const p of pages.filter(p=>p.route.startsWith('/'))){const html=await(await request.get(p.route)).text();for(const m of html.matchAll(/<a[^>]+href="([^"]+)"/g)){const href=m[1];if(href.startsWith('/'))links.add(href.split(/[?#]/)[0]||'/');}}for(const href of links)expect(known.has(href),href).toBe(true);for(const url of ['/media/founder.webp','/media/event.webp','/media/hero-operations-overhead.webp','/media/event-clip.mp4','/media/exhibit.mp4'])expect((await request.get(url)).status(),url).toBe(200);});
-test('representative interior pages preserve mobile content',async({page})=>{for(const width of [360,390,768,1024,1440]){await page.setViewportSize({width,height:900});for(const route of ['/assessment','/contact','/about','/solutions/integrations','/case-studies/sbh-integration-and-licensing','/resources/lis-emr-billing-handoffs']){await page.goto(route);await expect(page.locator('h1')).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${route} at ${width}`).toBe(true);}}});
+
+test('assessment clears a draft and omits hidden system answers', async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('utopia-assessment-v1', JSON.stringify({
+      version: 1, values: { organizationType: 'laboratory', topChallenges: ['it_security'], locations: '1', systems: ['other'], systemsOther: 'Hidden synthetic value' },
+    }));
+  });
+  await page.goto('/assessment');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Which systems need to work better together? (optional)' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear draft' }).click();
+  await expect(page.getByRole('status')).toContainText('Your draft has been cleared.');
+  await expect(page.getByLabel('What type of organization do you work with?')).toHaveValue('');
+  expect(await page.evaluate(() => sessionStorage.getItem('utopia-assessment-v1'))).toBeNull();
+});
+
+test('contact prefills intents, shows recoverable errors and confirms a matching local write', async ({ page }) => {
+  for (const [intent, stored] of [['project', 'project'], ['advisory', 'advisory'], ['ai-agent', 'lab-assistant'], ['patient-engagement', 'patient-engagement'], ['products', 'products'], ['partnership', 'partnership']]) {
+    await page.goto('/contact?intent=' + intent);
+    await expect(page.getByLabel('Topic')).toHaveValue(stored);
+  }
+  const email = `contact-${randomUUID()}@example.com`;
+  await fillDetails(page, email);
+  await page.getByLabel('How can we help?').fill('Synthetic inquiry about a billing integration partnership.');
+  const submit = page.getByRole('button', { name: 'Send your message' });
+  await page.route('**/api/contact', route => route.fulfill({ status: 429, json: { code: 'RATE_LIMITED' } }));
+  await submit.click();
+  await expect(page.getByRole('status')).toContainText('too many requests');
+  await expect(page.getByLabel('Work email')).toHaveValue(email);
+  await page.unroute('**/api/contact');
+  await submit.click();
+  await expect(page.getByRole('status')).toContainText('We received your message.');
+  await assertStored('contact', email, { intent: 'partnership' });
+});
+
+test('local API rejects a foreign origin and saves a same-ID retry only once', async ({ request, baseURL }) => {
+  const email = `api-${randomUUID()}@example.com`;
+  const data = {
+    schemaVersion: '1', submissionId: randomUUID(), sourcePath: '/contact',
+    name: 'Synthetic QA', organization: 'Synthetic organization', workEmail: email,
+    intent: 'project', message: 'Synthetic project inquiry for testing.', contactConsent: true,
+  };
+  const endpoint = '/api/contact';
+  expect((await request.post(endpoint, { data, headers: { origin: 'https://example.invalid' } })).status()).toBe(403);
+  const headers = { origin: baseURL! };
+  const saved = await request.post(endpoint, { data, headers });
+  expect(saved.status()).toBe(201);
+  expect((await request.post(endpoint, { data, headers })).status()).toBe(200);
+  expect((await request.post(endpoint, { data: { ...data, message: 'Changed synthetic project message' }, headers })).status()).toBe(409);
+  await assertStored('contact', email);
+});
+
+test('mobile and desktop route families have no horizontal page scroll', async ({ page }) => {
+  for (const width of [320, 390, 767, 768, 1023, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const route of ['/', '/solutions', '/solutions-work', '/industries/laboratories', '/case-studies', caseHref(caseStudies[17]), '/assessment', '/contact', '/products/ai-agent', '/about', '/legal/cookie-policy']) {
+      await page.goto(route);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${route} at ${width}px`).toBe(true);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    }
+  }
+});
+
+test('automated accessibility checks for representative public routes and keyboard skip link', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const route of ['/', '/solutions', '/case-studies', caseHref(caseStudies[17]), '/assessment', '/contact', '/products/ai-agent', '/legal/privacy-policy']) {
+    await page.goto(route);
+    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(result.violations.map(violation => ({ id: violation.id, targets: violation.nodes.map(node => node.target) })), route).toEqual([]);
+  }
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+});

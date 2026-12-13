@@ -70,7 +70,7 @@ const diagrams: Record<CaseStudyVisualType, ReactNode> = {
 
 export function CaseVisual({ type }: { type: CaseStudyVisualType }) {
   return (
-    <div className={styles.visual} aria-hidden="true">
+    <div className={styles.visual} data-tone={type === "cost-reduction" || type === "revenue-flow" ? "warm" : type === "patient-journey" || type === "data-reporting" ? "lilac" : undefined} aria-hidden="true">
       <svg viewBox="0 0 250 134" fill="none" focusable="false">
         {diagrams[type]}
       </svg>

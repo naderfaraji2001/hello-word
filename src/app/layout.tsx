@@ -1,6 +1,42 @@
-import type {Metadata} from 'next';import {Funnel_Display,Funnel_Sans,Geist_Mono} from 'next/font/google';import {Header} from '@/components/header';import {Footer} from '@/components/footer';import './globals.css';import {RouteMotion} from '@/components/motion';import {CookieConsent} from '@/components/cookie-consent';
-const display=Funnel_Display({subsets:['latin'],variable:'--font-display',display:'swap'});
-const sans=Funnel_Sans({subsets:['latin'],variable:'--font-sans',display:'swap'});
-const mono=Geist_Mono({subsets:['latin'],weight:'400',variable:'--font-mono',display:'swap'});
-export const metadata:Metadata={metadataBase:new URL(process.env.NEXT_PUBLIC_SITE_URL||'http://localhost:3000'),alternates:{canonical:'/'},title:'Utopia Tech — Connected Technology for Specialty Healthcare',description:'Healthcare integrations, technology, security and operational support for medical laboratories and behavioral health organizations.',robots:{index:false,follow:false},openGraph:{title:'Utopia Tech',description:'Technology and operations for specialty healthcare.',images:['/media/hero-operations-overhead.webp']}};
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable} ${mono.variable}`}><body><a className="skip-link" href="#main">Skip to content</a><Header/><RouteMotion/>{children}<Footer/><CookieConsent/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({'@context':'https://schema.org','@type':'Organization',name:'Utopia Tech Solutions',url:process.env.NEXT_PUBLIC_SITE_URL||'http://localhost:3000',email:'info@utopiats.com',telephone:'+1-949-229-8100',address:{'@type':'PostalAddress',addressLocality:'Irvine',addressRegion:'California',addressCountry:'US'}}).replace(/</g,'\\u003c')}}/></body></html>}
+import type { Metadata } from 'next';
+import localFont from 'next/font/local';
+import { Header } from '@/components/header';
+import { Footer } from '@/components/footer';
+import { CookieConsent } from '@/components/cookie-consent';
+import { pageMetadata, siteOrigin } from '@/lib/content/metadata';
+import { homeTitle, homeLead } from '@/content/navigation';
+import './globals.css';
+
+const mona = localFont({
+  src: './fonts/MonaSans-Variable.woff2',
+  variable: '--font-mona',
+  weight: '200 900',
+  display: 'swap',
+  fallback: ['system-ui', 'Segoe UI', 'sans-serif'],
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
+  robots: { index: false, follow: false },
+  ...pageMetadata('/', homeTitle, homeLead),
+};
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  const organization = {
+    '@context': 'https://schema.org', '@type': 'Organization',
+    name: 'Utopia Tech Solutions', url: siteOrigin,
+    email: 'info@utopiats.com', telephone: '+1-949-229-8100',
+    address: { '@type': 'PostalAddress', addressLocality: 'Irvine', addressRegion: 'California', addressCountry: 'US' },
+  };
+
+  return <html lang="en" dir="ltr" className={mona.variable}>
+    <body>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <Header />
+      {children}
+      <Footer />
+      <CookieConsent />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, '\\u003c') }} />
+    </body>
+  </html>;
+}
