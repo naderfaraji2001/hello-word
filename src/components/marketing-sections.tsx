@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr/ArrowUpRight';
 import { ArrowsLeftRight } from '@phosphor-icons/react/dist/ssr/ArrowsLeftRight';
@@ -6,22 +5,20 @@ import { ChartLine } from '@phosphor-icons/react/dist/ssr/ChartLine';
 import { ShieldCheck } from '@phosphor-icons/react/dist/ssr/ShieldCheck';
 import { Receipt } from '@phosphor-icons/react/dist/ssr/Receipt';
 import { UsersThree } from '@phosphor-icons/react/dist/ssr/UsersThree';
-import { Flask } from '@phosphor-icons/react/dist/ssr/Flask';
-import { Buildings } from '@phosphor-icons/react/dist/ssr/Buildings';
 import { services } from '@/content/site';
 import { industries } from '@/content/navigation';
+import { companyEditorialArt, homeInsightArt, industryArt, serviceArt } from '@/content/editorial-art';
 import { repository } from '@/lib/content/repository';
-import { CaseVisual } from '@/app/case-studies/_components/case-visual';
-import type { CaseStudyVisualType } from '@/app/case-studies/_components/case-types';
-import { Button, InlineLink, SectionHead } from './ui';
+import { EditorialImage } from './editorial-image';
+import { Button, InlineLink } from './ui';
 
 const serviceIcons = [ArrowsLeftRight, ShieldCheck, Receipt, ChartLine, UsersThree];
-const industryIcons = [Flask, UsersThree, Buildings];
 
 export function ServiceGrid() {
   return <div className="service-grid">{services.map((service, index) => {
     const Icon = serviceIcons[index];
     return <Link className="service-card" key={service.slug} href={'/solutions/' + service.slug}>
+      <EditorialImage art={serviceArt[service.slug]} className="editorial-card-art service-card-art" />
       <span className="tile-icon"><Icon size={24} aria-hidden="true" /></span>
       <h3>{service.name}</h3><p>{service.description}</p>
       <span className="inline-link">Explore service <ArrowUpRight size={17} aria-hidden="true" /></span>
@@ -31,30 +28,28 @@ export function ServiceGrid() {
 
 export function IndustryGrid({ primaryOnly = false }: { primaryOnly?: boolean }) {
   return <div className={`industry-grid ${primaryOnly ? 'industry-primary' : ''}`}>
-    {industries.slice(0, primaryOnly ? 2 : undefined).map((item, index) => {
-      const Icon = industryIcons[index];
-      return <Link className="industry-card" key={item.href} href={item.href}>
-        <div className={`industry-art industry-art-${index}`}>
-          {index === 0 ? <Image src="/media/hero-operations-overhead.webp" width={1250} height={833}
-            alt="Illustration of a laboratory workstation" sizes="(max-width: 767px) 100vw, 45vw" /> : <Icon size={72} weight="thin" aria-hidden="true" />}
-        </div>
+    {industries.slice(0, primaryOnly ? 2 : undefined).map(item => (
+      <Link className="industry-card" key={item.href} href={item.href}>
+        <EditorialImage art={industryArt[item.href]} className="editorial-card-art industry-card-art"
+          sizes="(max-width: 767px) 100vw, (max-width: 1440px) 50vw, 656px" />
         <div className="industry-card-copy"><h3>{item.label}</h3><p>{item.description}</p><ArrowUpRight size={21} aria-hidden="true" /></div>
-      </Link>;
-    })}
+      </Link>
+    ))}
   </div>;
 }
 
-const insightVisuals: CaseStudyVisualType[] = ['integration-flow', 'cost-reduction', 'patient-journey'];
 export function InsightGrid() {
-  return <div className="insight-grid">{repository.getResources().map((article, index) => <article className="insight-card" key={article.route}>
-    <CaseVisual type={insightVisuals[index]} />
-    <div>
-      <p className="eyebrow">Guide · {Math.ceil(article.body.split(/\s+/).length / 200)} min read</p>
-      <h3><Link href={article.route}>{article.title}</Link></h3>
-      <p>{article.excerpt}</p>
-      <InlineLink href={article.route}>Read the guide</InlineLink>
-    </div>
-  </article>)}</div>;
+  return <div className="insight-grid">{repository.getResources().map(article => (
+    <article className="insight-card" key={article.route}>
+      <EditorialImage art={homeInsightArt[article.route]} />
+      <div>
+        <p className="eyebrow">Guide · {Math.ceil(article.body.split(/\s+/).length / 200)} min read</p>
+        <h3><Link href={article.route}>{article.title}</Link></h3>
+        <p>{article.excerpt}</p>
+        <InlineLink href={article.route}>Read the guide</InlineLink>
+      </div>
+    </article>
+  ))}</div>;
 }
 
 const process = [
@@ -67,7 +62,12 @@ const process = [
 export function ProcessCards({ showLink = true }: { showLink?: boolean }) {
   return <section className="section dark process-band">
     <div className="container">
-      <SectionHead title="How we work with your team" body="You retain access to your systems. We define responsibilities with your team and the providers you already work with." />
+      <div className="split-section process-intro">
+        <div><h2>How we work with your team</h2>
+          <p>You retain access to your systems. We define responsibilities with your team and the providers you already work with.</p></div>
+        <EditorialImage art={companyEditorialArt.process} className="editorial-card-art editorial-inset"
+          sizes="(max-width: 767px) 100vw, 50vw" />
+      </div>
       <ol className="process-cards">{process.map(([title, body], index) => <li key={title}>
         <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{body}</p>
       </li>)}</ol>

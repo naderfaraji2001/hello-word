@@ -4,6 +4,8 @@ import pages from '../src/content/pages.json';
 import { services, products } from '../src/content/site';
 import { caseHref, caseStudies } from '../src/app/case-studies/case-studies';
 import { legalDocuments } from '../src/content/legal';
+import { caseStudyArt } from '../src/content/archive-case-art';
+import { companyEditorialArt, homeInsightArt, industryArt, menuEditorialArt, productEditorialArt, serviceArt } from '../src/content/editorial-art';
 
 const records = pages.filter(page => page.route.startsWith('/') && !page.route.startsWith('/case-studies/'));
 const routes = [
@@ -28,7 +30,22 @@ for (const page of records) {
   if (page.route.startsWith('/resources/')) assert(page.body.length >= 1000, 'Incomplete article ' + page.route);
   assert(!/\p{Script=Arabic}|Internal client association|Attribution: pending|Source: S\d|Show the actual/u.test(page.body), 'Editorial leak ' + page.route);
 }
+for (const service of services) assert(serviceArt[service.slug], 'Missing service artwork ' + service.slug);
+for (const { route } of records) {
+  if (route.startsWith('/industries/')) assert(industryArt[route], 'Missing industry artwork ' + route);
+  if (route.startsWith('/resources/')) assert(homeInsightArt[route], 'Missing guide artwork ' + route);
+}
+for (const catalog of [serviceArt, industryArt, homeInsightArt, menuEditorialArt, productEditorialArt, companyEditorialArt]) {
+  for (const art of Object.values(catalog)) {
+    assert(art.alt.trim() && art.width && art.height && existsSync('public' + art.src), 'Invalid editorial artwork ' + art.src);
+  }
+}
+const archiveImages = new Set<string>();
 for (const study of caseStudies) {
+  const art = caseStudyArt[study.slug];
+  assert(art?.alt && existsSync('public' + art.src), 'Missing case study artwork for ' + study.slug);
+  assert(!archiveImages.has(art.src), 'Duplicate archive artwork ' + art.src);
+  archiveImages.add(art.src);
   assert(study.challenge && study.solutionText && study.outcomes.length && study.services.length && study.categories.length, study.slug);
   assert(!/\p{Script=Arabic}|\d+%|\$\d/u.test([study.title, study.challenge, study.solutionText, ...study.outcomes].join(' ')), 'Unreviewed case copy ' + study.slug);
   for (const related of study.related) assert(caseStudies.some(item => item.number === related), 'Missing related case for ' + study.slug);

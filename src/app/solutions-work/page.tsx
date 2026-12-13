@@ -1,4 +1,5 @@
-import { CaseVisual } from '@/app/case-studies/_components/case-visual';
+import { EditorialImage } from '@/components/editorial-image';
+import { caseStudyArt } from '@/content/archive-case-art';
 import { caseHref, caseStudies, featuredCases } from '@/app/case-studies/case-studies';
 import { AssessmentCTA, Button, InlineLink, PageIntro, SectionHead, StatusBadge } from '@/components/ui';
 import { serviceLinks } from '@/content/navigation';
@@ -37,7 +38,7 @@ function TopicList({ entries, featured = false }: { entries: readonly (typeof to
     const study = caseStudies.find(item => item.number === number)!;
     const service = serviceLinks.find(item => item.href === '/solutions/' + study.services[0]);
     return <article id={featured ? `work-solution-${number === 6 ? 9 : number}` : undefined} className="work-topic" key={number}>
-      {featured && <CaseVisual type={study.visualType} />}
+      <EditorialImage art={caseStudyArt[study.slug]} />
       <div>
         {study.status !== 'Project case study' && <StatusBadge>{study.status}</StatusBadge>}
         <h3>{study.solution}</h3>

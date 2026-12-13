@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { HeroDataTracers } from '@/components/hero-data-tracers';
 import { CaseCard } from './case-studies/_components/case-card';
 import { featuredCases } from './case-studies/case-studies';
 import { InsightGrid, IndustryGrid, ProcessCards, ServiceGrid } from '@/components/marketing-sections';
@@ -8,7 +9,8 @@ import { assessmentScope, homeLead } from '@/content/navigation';
 export default function Home() {
   return <main id="main">
     <section className="night-intro home-hero dark">
-      <div className="hero-atmosphere" aria-hidden="true"><div /><span /></div>
+      <div className="hero-atmosphere" aria-hidden="true"><div /></div>
+      <HeroDataTracers />
       <div className="container home-hero-content">
         <h1>Technology and operations support for <em>laboratories and behavioral health organizations</em></h1>
         <div className="home-hero-tail">

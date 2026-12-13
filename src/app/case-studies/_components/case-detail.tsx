@@ -3,7 +3,8 @@ import { serviceLinks } from '@/content/navigation';
 import { cases } from '@/content/site';
 import { CaseCard } from './case-card';
 import type { CaseStudy } from './case-types';
-import { CaseVisual } from './case-visual';
+import { EditorialImage, wideImageSizes } from '@/components/editorial-image';
+import { caseStudyArt } from '@/content/archive-case-art';
 import styles from './case-studies.module.css';
 
 const labComparisons = [
@@ -26,7 +27,7 @@ export function CaseDetail({ study, studies }: { study: CaseStudy; studies: read
       <p>{study.outcomes[0]}</p>
     </PageIntro>
 
-    <div className={`container ${styles.detailMedia}`}><CaseVisual type={study.visualType} /></div>
+    <div className={`container ${styles.detailMedia}`}><EditorialImage art={caseStudyArt[study.slug]} className="editorial-cover" sizes={wideImageSizes} /></div>
     <section className="section">
       <div className={`container ${styles.detailBody}`}>
         <section><h2>The challenge</h2><p>{study.challenge}</p></section>

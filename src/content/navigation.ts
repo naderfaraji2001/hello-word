@@ -1,6 +1,6 @@
 import { services, products } from './site';
 import { resourceConnections } from './editorial';
-import type { CaseStudyVisualType } from '@/app/case-studies/_components/case-types';
+import { menuEditorialArt, type EditorialArt } from './editorial-art';
 
 export const homeTitle = 'Technology and operations support for laboratories and behavioral health organizations';
 export const homeLead = 'We help medical laboratories and behavioral health organizations connect their systems, improve billing and day-to-day workflows, and put agreed changes into practice.';
@@ -39,13 +39,12 @@ export type MenuIcon = 'integration' | 'security' | 'billing' | 'data' | 'engage
   'lab' | 'clinic' | 'app' | 'ai' | 'guide' | 'question' | 'about' | 'partners' | 'contact';
 
 type MenuEntry = Required<NavLink> & { icon: MenuIcon };
-type FeatureMedia = { src: string; position?: string } | { diagram: CaseStudyVisualType };
 
 export type MenuGroup = NavLink & {
   intro: string;
   indexLabel: string;
   entries: MenuEntry[];
-  feature: NavLink & { badge: string; category: string; media: FeatureMedia };
+  feature: NavLink & { badge: string; category: string; media: EditorialArt };
 };
 
 const costGuide = guideLinks[1].href;
@@ -70,7 +69,7 @@ export const mainNavigation: (NavLink | MenuGroup)[] = [
     feature: {
       label: 'Connected lab operations', href: '/case-studies/healthquest-connected-operations',
       badge: 'Laboratory case study', category: 'Case Studies',
-      media: { src: '/media/hero-operations-overhead.webp' },
+      media: menuEditorialArt.connectedLab,
     },
   },
   {
@@ -83,7 +82,7 @@ export const mainNavigation: (NavLink | MenuGroup)[] = [
     ],
     feature: {
       label: 'Connecting a laboratory instrument to the LIS', href: '/case-studies/bella-instrument-integration',
-      badge: 'Instrument integration', category: 'Case Studies', media: { diagram: 'integration-flow' },
+      badge: 'Instrument integration', category: 'Case Studies', media: menuEditorialArt.instrumentIntegration,
     },
   },
   companyLinks[3],
@@ -96,7 +95,7 @@ export const mainNavigation: (NavLink | MenuGroup)[] = [
     ],
     feature: {
       ...productLinks[1], badge: 'In development', category: 'Products',
-      media: { src: '/media/products/ai-agent.png' },
+      media: menuEditorialArt.labAgent,
     },
   },
   {
@@ -111,7 +110,7 @@ export const mainNavigation: (NavLink | MenuGroup)[] = [
     ],
     feature: {
       label: resourceConnections['review-healthcare-technology-costs'].title, href: costGuide,
-      badge: 'Technology cost guide', category: 'Insights', media: { diagram: 'cost-reduction' },
+      badge: 'Technology cost guide', category: 'Insights', media: menuEditorialArt.technologyCosts,
     },
   },
   {
@@ -125,7 +124,7 @@ export const mainNavigation: (NavLink | MenuGroup)[] = [
     ],
     feature: {
       label: 'How we work', href: '/how-we-work', badge: 'Our approach', category: 'About',
-      media: { src: '/media/founder-home-conversation.webp', position: 'center 54%' },
+      media: menuEditorialArt.howWeWork,
     },
   },
 ];

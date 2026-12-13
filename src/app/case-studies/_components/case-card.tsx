@@ -1,9 +1,10 @@
 import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr/ArrowUpRight';
 import Link from 'next/link';
+import { EditorialImage } from '@/components/editorial-image';
+import { caseStudyArt } from '@/content/archive-case-art';
 import { StatusBadge } from '@/components/ui';
 import { caseHref } from '../case-studies';
 import type { CaseStudy } from './case-types';
-import { CaseVisual } from './case-visual';
 import styles from './case-studies.module.css';
 
 export function CaseOutcomes({ outcomes }: { outcomes: readonly string[] }) {
@@ -16,10 +17,14 @@ export function CaseLink({ study }: { study: CaseStudy }) {
   </Link>;
 }
 
-export function CaseCard({ study, heading = 'h3' }: { study: CaseStudy; heading?: 'h2' | 'h3' }) {
+export function CaseCard({ study, heading = 'h3', imageSizes }: {
+  study: CaseStudy;
+  heading?: 'h2' | 'h3';
+  imageSizes?: string;
+}) {
   const Heading = heading;
   return <article className={styles.card}>
-    <CaseVisual type={study.visualType} />
+    <EditorialImage art={caseStudyArt[study.slug]} sizes={imageSizes} />
     <div className={styles.cardContent}>
       <p className="eyebrow">{study.organization}</p>
       {study.status !== 'Project case study' && <StatusBadge>{study.status}</StatusBadge>}

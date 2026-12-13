@@ -16,7 +16,6 @@ import { Sparkle } from '@phosphor-icons/react/dist/ssr/Sparkle';
 import { UserCircle } from '@phosphor-icons/react/dist/ssr/UserCircle';
 import { UsersThree } from '@phosphor-icons/react/dist/ssr/UsersThree';
 import { BookOpen } from '@phosphor-icons/react/dist/ssr/BookOpen';
-import { CaseVisual } from '@/app/case-studies/_components/case-visual';
 import type { MenuGroup, MenuIcon } from '@/content/navigation';
 
 const icons: Record<MenuIcon, typeof ArrowRight> = {
@@ -57,19 +56,18 @@ export function HeaderMenu({ group, id, path, open, onFollow }: {
           </li>;
         })}
       </ul>
-      <Link className="mega-feature" href={feature.href} onClick={onFollow} aria-current={
+      <Link className="mega-feature" href={feature.href} onClick={onFollow}
+        aria-labelledby={`${id}-feature-title ${id}-feature-badge`} aria-current={
         path === feature.href && !group.entries.some(entry => entry.href === path) ? 'page' : undefined
       }>
         <div className="mega-feature-media">
-          {'src' in feature.media
-            ? <Image src={feature.media.src} alt="" fill sizes="(min-width: 1440px) 360px, (min-width: 1024px) 27vw, 1px"
-                style={{ objectPosition: feature.media.position }} />
-            : <CaseVisual type={feature.media.diagram} />}
-          <span className="mega-badge">{feature.badge}</span>
+          <Image src={feature.media.src} alt={feature.media.alt} width={feature.media.width} height={feature.media.height}
+            sizes="(min-width: 1440px) 360px, (min-width: 1024px) 27vw, 155px" />
         </div>
+        <span className="mega-badge" id={`${id}-feature-badge`}>{feature.badge}</span>
         <div className="mega-feature-copy">
           <span className="mega-category">{feature.category}</span>
-          <span className="mega-title">{feature.label}</span>
+          <span className="mega-title" id={`${id}-feature-title`}>{feature.label}</span>
         </div>
         <ArrowRight className="mega-feature-arrow" size={17} aria-hidden="true" />
       </Link>

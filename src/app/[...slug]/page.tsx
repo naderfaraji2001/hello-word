@@ -3,6 +3,8 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CaseDetail } from '@/app/case-studies/_components/case-detail';
 import { caseHref, caseStudies } from '@/app/case-studies/case-studies';
+import { EditorialImage, wideImageSizes } from '@/components/editorial-image';
+import { companyEditorialArt, homeInsightArt, industryArt, productEditorialArt, serviceArt } from '@/content/editorial-art';
 import { AboutPage, aboutLead, aboutTitle } from '@/components/about-page';
 import { FaqList, IndustryGrid, InsightGrid, ProcessCards, ServiceGrid } from '@/components/marketing-sections';
 import { AgentBoards, ProductBoards, ProductShowcase } from '@/components/products';
@@ -110,7 +112,9 @@ function ServiceDetail({ slug }: { slug: string }) {
       <p>{detail.lead}</p>
     </PageIntro>
     <section className="section"><div className="container split-section">
-      <div><h2>{detail.issue[0]}</h2><p>{detail.issue[1]}</p></div>
+      <div><h2>{detail.issue[0]}</h2><p>{detail.issue[1]}</p>
+        <EditorialImage art={serviceArt[slug]} className="editorial-card-art editorial-inset"
+          sizes="(max-width: 767px) 100vw, 50vw" /></div>
       {slug === 'integrations' ? <IntegrationDiagram /> : <div className="workflow-panel">
         <h3>{detail.scope[0]}</h3><ul>{service.items.map(item => <li key={item}>{item}</li>)}</ul>
       </div>}
@@ -147,6 +151,7 @@ function IndustryDetail({ slug, label }: { slug: string; label: string }) {
     <PageIntro label={label} title={detail.title} parent={{ label: 'Industries', href: '/industries' }} actions={<Button href="/assessment">Request an assessment</Button>}><p>{detail.lead}</p></PageIntro>
     <section className="section"><div className="container">
       <SectionHead title={detail.issue[0]} body={detail.issue[1]} />
+      <EditorialImage art={industryArt['/industries/' + slug]} className="editorial-cover editorial-inset" sizes={wideImageSizes} />
       {detail.steps && <ol className="workflow-steps">{detail.steps.map(step => <li key={step}>{step}</li>)}</ol>}
     </div></section>
     <section className="section soft"><div className="container split-section">
@@ -168,6 +173,10 @@ function ProductDetail({ agent }: { agent: boolean }) {
     <PageIntro label={intro.label} title={intro.title} parent={{ label: 'Products', href: '/products' }} actions={<Button href={contact}>{action}</Button>}>
       <StatusBadge>In development</StatusBadge><p>{intro.lead}</p>
     </PageIntro>
+    <div className="container editorial-intro-media">
+      <EditorialImage art={agent ? productEditorialArt.agent : productEditorialArt.behavioral}
+        className="editorial-cover" sizes={wideImageSizes} />
+    </div>
     {agent ? <>
       <section className="section"><div className="container split-section">
         <h2>Questions the Agent is being designed around</h2>
@@ -207,6 +216,9 @@ function Article({ slug, body }: { slug: string; body: string }) {
   const text = body.replace(/^\*\*([^\n]+)\*\*$/gm, '## $1');
   return <main id="main">
     <PageIntro label="Guide" title={article.title} parent={{ label: 'Insights', href: '/resources' }}><p>{article.lead}</p></PageIntro>
+    <div className="container editorial-intro-media">
+      <EditorialImage art={homeInsightArt['/resources/' + slug]} className="editorial-cover" sizes={wideImageSizes} />
+    </div>
     <section className="section"><article className="container prose"><Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
       <div className="section-actions"><InlineLink href={article.href}>{article.action}</InlineLink>
         {!article.caseNumbers && <InlineLink href="/products/behavioral-health-application">Explore the application in development</InlineLink>}</div>
@@ -250,7 +262,10 @@ export default async function Page({ params }: Props) {
       <section className="section"><div className="container"><SectionHead title="Explore your industry" /><IndustryGrid /></div></section>
       <section className="section soft"><div className="container split-section">
         <div><h2>Manufacturing experience</h2><p>Our team has enterprise technology experience in manufacturing. If you have a specific systems, workflow or reporting project, tell us what you’re working on.</p>
-          <InlineLink href="/contact?intent=project">Contact us about a manufacturing project</InlineLink><br /><InlineLink href="/about">About Utopia</InlineLink></div>
+          <InlineLink href="/contact?intent=project">Contact us about a manufacturing project</InlineLink><br /><InlineLink href="/about">About Utopia</InlineLink>
+          <EditorialImage art={companyEditorialArt.manufacturing} className="editorial-card-art editorial-inset"
+            sizes="(max-width: 767px) 100vw, 50vw" />
+        </div>
         <div><h2>Working alongside your team</h2><p>We agree on the expertise and capacity you need, and what your team and providers will continue to own.</p><InlineLink href="/how-we-work">See how we work</InlineLink></div>
       </div></section>
     </>}
@@ -286,6 +301,9 @@ export default async function Page({ params }: Props) {
       </div></section>
     </>}
     {route === '/partners' && <>
+      <div className="container editorial-intro-media">
+        <EditorialImage art={companyEditorialArt.partners} className="editorial-cover" sizes={wideImageSizes} />
+      </div>
       <section className="section"><div className="container split-section">
         <div><h2>Where we can help</h2><p>We can scope and map interfaces, connect client lab and billing systems, support new client onboarding, and coordinate technical work. White-label delivery can be part of an agreed scope.</p></div>
         <div><h2>How the partnership works</h2><ol><li>Understand the client workflow.</li><li>Confirm access and dependencies.</li><li>Agree on delivery, communication, branding and ownership.</li><li>Build, test and document the connection.</li></ol><InlineLink href="/solutions/integrations">Explore healthcare integrations</InlineLink></div>

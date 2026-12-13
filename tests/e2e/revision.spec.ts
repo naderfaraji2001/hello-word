@@ -75,3 +75,22 @@ test('archive topic, status, empty state, Back and reload share the same records
   await expect(count).toHaveText('21 case studies');
   await expect(page.getByRole('heading', { name: 'Work in development and intended benefits' })).toBeVisible();
 });
+
+test('case artwork follows the story into its cover and related cards', async ({ page }) => {
+  const examples = [
+    ['/case-studies/healthquest-connected-operations', 'connected-lab-operations.webp', '.editorial-cover img'],
+    ['/products/ai-agent', 'lab-ai-readiness.webp', 'article .editorial-card-art img'],
+    ['/solutions/revenue-optimization', 'lab-to-billing.webp', 'article .editorial-card-art img'],
+    ['/solutions/revenue-optimization', 'eligibility-billing-backlog.webp', 'article .editorial-card-art img'],
+  ];
+  for (const [route, file, selector] of examples) {
+    await page.goto(route);
+    const image = page.locator(`${selector}[src*="${file}"]`);
+    await expect(image).toHaveCount(1);
+    await expect(image).toHaveAttribute('alt', /\S/);
+    await image.evaluate((element: HTMLImageElement) => {
+      element.loading = 'eager';
+      return element.decode();
+    });
+  }
+});
