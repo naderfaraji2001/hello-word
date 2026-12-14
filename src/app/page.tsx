@@ -1,10 +1,13 @@
 import Image from 'next/image';
 import { HeroDataTracers } from '@/components/hero-data-tracers';
 import { CaseCard } from './case-studies/_components/case-card';
-import { featuredCases } from './case-studies/case-studies';
+import { caseHref, featuredCases } from './case-studies/case-studies';
+import { LabWorkflowFeature, labWorkflowCase } from '@/components/lab-workflow/feature';
 import { InsightGrid, IndustryGrid, ProcessCards, ServiceGrid } from '@/components/marketing-sections';
 import { AssessmentCTA, Button, InlineLink, SectionHead } from '@/components/ui';
 import { assessmentScope, homeLead } from '@/content/navigation';
+
+const otherFeaturedCases = featuredCases.filter(study => caseHref(study) !== labWorkflowCase);
 
 export default function Home() {
   return <main id="main">
@@ -31,10 +34,12 @@ export default function Home() {
       </div>
     </section>
 
-    <section className="section soft" id="work">
+    <LabWorkflowFeature />
+
+    <section className="section">
       <div className="container">
         <SectionHead eyebrow="Case Studies" title={<>See the work behind <em>the services</em></>} body="How organizations addressed disconnected systems, recurring technology costs and operational bottlenecks." />
-        <div className="featured-cases">{featuredCases.map(study => <CaseCard study={study} key={study.slug} />)}</div>
+        <div className="featured-cases home-case-archive">{otherFeaturedCases.map(study => <CaseCard study={study} key={study.slug} />)}</div>
         <div className="section-actions"><Button href="/case-studies">View all case studies</Button></div>
       </div>
     </section>

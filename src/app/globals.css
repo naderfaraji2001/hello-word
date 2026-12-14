@@ -263,6 +263,7 @@ button.button, .plain-button { padding: 10px 14px; }
 .service-card p { color: var(--text-subtle); margin: 9px 0 15px; max-width: 39ch; }
 .service-card .inline-link { margin-top: auto; }
 .featured-cases, .industry-grid, .insight-grid, .plain-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (min-width: 768px) { .home-case-archive { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .industry-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .industry-card, .insight-card, .product-summary { overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
 .industry-card:hover { border-color: var(--teal); }

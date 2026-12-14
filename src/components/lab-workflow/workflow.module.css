@@ -1,0 +1,429 @@
+.feature {
+  --workflow-background: #fff;
+  background: var(--workflow-background);
+  padding-block: clamp(52px, 6vw, 90px);
+}
+
+.header {
+  max-width: 850px;
+  margin-bottom: clamp(38px, 5vw, 76px);
+}
+
+.header h2 {
+  margin-top: 10px;
+  text-wrap: balance;
+}
+
+.comparison {
+  display: grid;
+  row-gap: clamp(76px, 9vw, 144px);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+  grid-template-areas: "copy scene";
+  align-items: center;
+  gap: clamp(32px, 5vw, 84px);
+}
+
+.reverse {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  grid-template-areas: "scene copy";
+  padding-top: clamp(42px, 5vw, 80px);
+  border-top: 1px solid var(--stroke-soft);
+}
+
+.copy {
+  grid-area: copy;
+  max-width: 435px;
+}
+
+.copy h3 {
+  font-size: clamp(26px, 2.4vw, 36px);
+  line-height: 1.1;
+  letter-spacing: -.035em;
+  margin-bottom: 14px;
+  text-wrap: balance;
+}
+
+.descriptions {
+  display: grid;
+  color: var(--text-subtle);
+  max-width: 43ch;
+}
+
+.descriptions > p {
+  grid-area: 1 / 1;
+}
+
+/* Both states size the same text area, so the title stays put. */
+.descriptions > p[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.figure {
+  --route: #4e5350;
+  grid-area: scene;
+  min-width: 0;
+  isolation: isolate;
+  color: var(--text);
+}
+
+.figure[data-state="after"] {
+  --route: var(--teal);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.toggle {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding-inline: 2px;
+}
+
+.toggle::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 50% 0 auto;
+  height: 31px;
+  transform: translateY(-50%);
+  border: 1px solid var(--stroke-soft);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.toggle button {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.toggle button > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 26px;
+  padding-inline: 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.toggle button[aria-pressed="true"] > span {
+  border-color: var(--stroke-soft);
+}
+
+.figure[data-state="after"] .toggle button[aria-pressed="true"] > span {
+  border-color: color-mix(in srgb, var(--teal) 45%, var(--stroke-soft));
+  background: var(--mint-soft);
+  color: var(--teal-deep);
+}
+
+.figure button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.stage {
+  position: relative;
+  height: clamp(320px, 27vw, 415px);
+  touch-action: pan-y pinch-zoom;
+}
+
+.figure[data-scene="skyline"] .stage {
+  height: clamp(378px, 36vw, 525px);
+}
+
+.canvas,
+.flat,
+.labels {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas {
+  visibility: hidden;
+  background: transparent;
+  cursor: grab;
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.figure[data-scene="constellation"] .canvas {
+  cursor: default;
+  touch-action: auto;
+}
+
+.canvas[data-pointing="true"]:not(:active) {
+  cursor: pointer;
+}
+
+.figure[data-scene="constellation"] .canvas[data-pointing="true"] {
+  cursor: pointer;
+}
+
+.stage[data-renderer="webgl"] .canvas,
+.stage[data-renderer="webgl"] .labels {
+  visibility: visible;
+}
+
+.stage[data-renderer="webgl"] .flat {
+  display: none;
+}
+
+.glyphOutline {
+  stroke: #454945;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.labels {
+  visibility: hidden;
+  pointer-events: none;
+  list-style: none;
+  padding: 0;
+}
+
+.labels li {
+  position: absolute;
+  left: clamp(55px, var(--anchor-x, 50%), calc(100% - 55px));
+  top: var(--anchor-y, -100%);
+  transform: translate(-50%, -50%);
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--workflow-background);
+  color: var(--text);
+  font-size: clamp(11px, 1vw, 13px);
+  font-weight: 630;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+
+.labels li[data-anchor="lab"] {
+  font-weight: 750;
+}
+
+.figure[data-scene="constellation"] .labels li {
+  left: clamp(10%, var(--anchor-x, 50%), 90%);
+  width: 20%;
+  white-space: normal;
+  text-align: center;
+  top: calc(var(--anchor-y, -100%) + 5px);
+  transform: translateX(-50%);
+  background: transparent;
+  padding-inline: 0;
+}
+
+.figure[data-scene="constellation"] .labels :is([data-anchor="clinical"], [data-anchor="billing"], [data-anchor="warehouse"], [data-anchor="reporting"]) {
+  top: max(34px, var(--anchor-y, -100%));
+  transform: translate(-50%, -100%);
+}
+
+.flat {
+  display: grid;
+  place-items: center;
+}
+
+.flat > svg {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+}
+
+.flat text {
+  fill: var(--text);
+  font-size: 18px;
+  font-weight: 620;
+  paint-order: stroke;
+  stroke: var(--workflow-background);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  text-anchor: middle;
+}
+
+.flatGuide {
+  fill: none;
+  stroke: #b1b5ae;
+  stroke-width: 1.2px;
+}
+
+.flatNode {
+  fill: var(--surface);
+  stroke: #4e5350;
+  stroke-width: 1.6px;
+}
+
+.flatRoute {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: 2.8px;
+  stroke-linecap: round;
+}
+
+.figure[data-state="before"] .flatRoute {
+  stroke-dasharray: 5 6;
+}
+
+.flatRoute[data-active] {
+  stroke: var(--teal);
+  stroke-width: 4.5px;
+}
+
+.flatConnection {
+  fill: none;
+  stroke: #656c69;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.flatConnection:is([data-route-kind="manual"], [data-route-kind="missing"]) > path {
+  stroke-dasharray: 6 5;
+}
+
+.flatConnection[data-route-kind="improved"] {
+  stroke: var(--mint);
+  stroke-width: 3.6;
+}
+
+.flatFlow {
+  fill: var(--teal-deep);
+  stroke: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flatConnection[data-route-kind="improved"] > path {
+    stroke-dasharray: 1;
+    animation: drawConnection 1.05s ease-out both;
+  }
+
+  .flatFlow {
+    animation: followConnection 8s linear 1.05s infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flatFlow {
+    display: none;
+  }
+}
+
+@keyframes drawConnection {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes followConnection {
+  0% { offset-distance: 0%; opacity: 0; }
+  10%, 90% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+
+.flatConnection[data-active] {
+  stroke-width: 4;
+}
+
+.flatCross circle {
+  fill: var(--workflow-background);
+  stroke: none;
+}
+
+.networkCaption {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  margin: 0;
+  padding-top: 12px;
+  color: var(--text-subtle);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.nodeLabel {
+  pointer-events: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.flatInteraction {
+  cursor: pointer;
+}
+
+.flatInteraction:focus-visible {
+  outline: 2px solid var(--teal);
+}
+
+.explanation {
+  min-height: 3lh;
+  max-width: 54ch;
+}
+
+.action {
+  margin-top: clamp(38px, 5vw, 74px);
+}
+
+@media (max-width: 830px) {
+  .row,
+  .reverse {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "scene";
+    gap: 24px;
+  }
+
+  .copy {
+    max-width: 510px;
+  }
+
+  .copy h3 {
+    margin-bottom: 8px;
+  }
+
+  .stage {
+    height: clamp(230px, 65vw, 405px);
+  }
+
+  .figure[data-scene="skyline"] .stage {
+    height: clamp(340px, 86vw, 478px);
+  }
+
+  .panelHeader {
+    justify-content: flex-start;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .toggle button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 375px) {
+  .figure[data-scene="constellation"] .labels li {
+    font-size: 10.5px;
+  }
+}
