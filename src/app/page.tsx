@@ -17,15 +17,17 @@ export default function Home() {
       <div className="hero-atmosphere" aria-hidden="true"><div /></div>
       <HeroDataTracers />
       <div className="container home-hero-content">
-        <h1>Technology and operations support for <em>laboratories and behavioral health organizations</em></h1>
-        <div className="home-hero-tail">
-          <p>{homeLead}</p>
-          <div className="home-client-logos"><LogoRow label="Client logos" logos={clientLogos} light /></div>
-          <div className="home-actions">
-            <Button href="/assessment">Request an assessment</Button>
-            <div><InlineLink href="/solutions">Explore services</InlineLink><InlineLink href="/case-studies">View case studies</InlineLink></div>
+        <div className="home-hero-copy">
+          <h1>Technology and operations support for <em>laboratories and behavioral health organizations</em></h1>
+          <div className="home-hero-tail">
+            <p>{homeLead}</p>
+            <div className="home-actions">
+              <Button href="/assessment">Request an assessment</Button>
+              <div><InlineLink href="/solutions">Explore services</InlineLink><InlineLink href="/case-studies">View case studies</InlineLink></div>
+            </div>
           </div>
         </div>
+        <LogoRow label="Client logos" logos={clientLogos} light />
       </div>
     </section>
 
