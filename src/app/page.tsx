@@ -1,11 +1,13 @@
 import Image from 'next/image';
 import { HeroDataTracers } from '@/components/hero-data-tracers';
+import { LogoRow } from '@/components/logo-row';
 import { CaseCard } from './case-studies/_components/case-card';
 import { caseHref, featuredCases } from './case-studies/case-studies';
 import { LabWorkflowFeature, labWorkflowCase } from '@/components/lab-workflow/feature';
 import { InsightGrid, IndustryGrid, ProcessCards, ServiceGrid } from '@/components/marketing-sections';
 import { AssessmentCTA, Button, InlineLink, SectionHead } from '@/components/ui';
 import { assessmentScope, homeLead } from '@/content/navigation';
+import { clientLogos } from '@/content/home-logos';
 
 const otherFeaturedCases = featuredCases.filter(study => caseHref(study) !== labWorkflowCase);
 
@@ -18,6 +20,7 @@ export default function Home() {
         <h1>Technology and operations support for <em>laboratories and behavioral health organizations</em></h1>
         <div className="home-hero-tail">
           <p>{homeLead}</p>
+          <div className="home-client-logos"><LogoRow label="Client logos" logos={clientLogos} light /></div>
           <div className="home-actions">
             <Button href="/assessment">Request an assessment</Button>
             <div><InlineLink href="/solutions">Explore services</InlineLink><InlineLink href="/case-studies">View case studies</InlineLink></div>

@@ -4,6 +4,8 @@
   padding-block: clamp(52px, 6vw, 90px);
 }
 
+.vendors { margin-bottom: clamp(16px, 2.5vw, 30px); }
+
 .header {
   max-width: 850px;
   margin-bottom: clamp(38px, 5vw, 76px);

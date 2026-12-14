@@ -1,4 +1,6 @@
 import { Button } from '@/components/ui';
+import { LogoRow } from '@/components/logo-row';
+import { vendorLogos } from '@/content/home-logos';
 import { WorkflowScenes } from './scenes';
 import styles from './workflow.module.css';
 
@@ -8,6 +10,7 @@ export function LabWorkflowFeature() {
   return (
     <section className={`section ${styles.feature}`} id="work" aria-labelledby="lab-workflow-heading">
       <div className="container">
+        <div className={styles.vendors}><LogoRow label="Vendor logos" logos={vendorLogos} /></div>
         <header className={styles.header}>
           <p className="eyebrow">Featured case study</p>
           <h2 id="lab-workflow-heading">From manual handoffs to <em>connected lab operations</em></h2>

@@ -20,3 +20,9 @@ Final generation prompt: “Use case: product-mockup. Create one premium photore
 ## Integration architecture
 
 The presentation slides 3–5 and 8–9 and enablement-guide before/after topology establish multiple clinical sources converging on middleware, bidirectional orders/results, LIS/instrument interfaces and a separate billing/RCM branch. `IntegrationDiagram` redraws that topology in the site design system; it does not turn the systems into a fabricated serial chain. Source vendor lists are not presented as universally available connectors. Case diagrams remain qualitative and illustrative.
+
+## Homepage logo rows
+
+- `atlas-cropped.webp` removes transparent margins from the existing Atlas image. `nice-wordmark.svg` isolates the lettering from the existing Nice logo.
+- `kipu-wordmark.svg`, `navix-wordmark.webp` and `pointclickcare-wordmark.png` come from the official brand sites. [Kipu Health](https://www.kipuhealth.com/wp-content/uploads/2023/10/kipu-logo.svg), [Navix Health press kit](https://www.navixhealth.com/press-kit), [PointClickCare](https://pointclickcare.com/wp-content/uploads/2022/03/pcc-logo.png).
+- `althea-wordmark.png` isolates the existing lettering of the Althea Smart EHR app icon from the developer’s App Store listing. [Althea Care, LLC](https://apps.apple.com/us/app/althea-smart-ehr/id1437551888).
