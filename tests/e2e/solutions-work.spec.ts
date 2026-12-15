@@ -17,7 +17,7 @@ test('all fourteen Solutions & Work topics remain available without JavaScript',
 test('section anchors, case and service links remain reachable on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/solutions-work');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: /^(Got it|Essential only)$/ }).click();
   await page.getByRole('link', { name: 'See featured solutions' }).click();
   await expect(page).toHaveURL(/#featured-work$/);
   await page.getByRole('navigation', { name: 'Solutions and work sections' }).getByRole('link', { name: 'More solutions' }).click();
@@ -33,7 +33,7 @@ test('section anchors, case and service links remain reachable on mobile', async
 test('the How We Work process stays legible with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/how-we-work');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: /^(Got it|Essential only)$/ }).click();
   for (const name of ['Understand', 'Prioritize', 'Implement', 'Review']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }

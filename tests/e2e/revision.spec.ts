@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('product pages retain the original concept boards and an accessible preview dialog', async ({ page }) => {
   await page.goto('/products');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: /^(Got it|Essential only)$/ }).click();
   await page.getByRole('link', { name: 'Explore the behavioral health application' }).click();
   await expect(page.locator('.page-hero').getByText('In development', { exact: true })).toBeVisible();
   for (const [index, action] of ['View onboarding concepts', 'View patient concepts', 'View case-manager concepts'].entries()) {
@@ -28,7 +28,7 @@ test('product pages retain the original concept boards and an accessible preview
 test('the connected lab case comparison works on mobile and with keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/case-studies/healthquest-connected-operations');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: /^(Got it|Essential only)$/ }).click();
   const summary = page.locator('summary').filter({ hasText: 'Business intelligence' });
   await summary.focus();
   await page.keyboard.press('Enter');
@@ -45,7 +45,7 @@ test('the connected lab case comparison works on mobile and with keyboard', asyn
 test('cookie settings show essential storage and return focus after Escape', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Cookie notice' })).toBeVisible();
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: /^(Got it|Essential only)$/ }).click();
   await expect(page.getByRole('region', { name: 'Cookie notice' })).toHaveCount(0);
   const settings = page.getByRole('button', { name: 'Cookie Settings' });
   await settings.click();
@@ -59,7 +59,7 @@ test('cookie settings show essential storage and return focus after Escape', asy
 
 test('archive topic, status, empty state, Back and reload share the same records', async ({ page }) => {
   await page.goto('/case-studies');
-  await page.getByRole('button', { name: 'Got it' }).click();
+  await page.getByRole('button', { name: /^(Got it|Essential only)$/ }).click();
   const count = page.getByRole('status');
   await expect(count).toHaveText('21 case studies');
   await page.getByRole('button', { name: 'Patient Engagement', exact: true }).click();

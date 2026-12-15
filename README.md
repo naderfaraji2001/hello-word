@@ -105,7 +105,8 @@ Rotate service account keys through Google Cloud, replace the secret in server e
 - Set production environment to a verified Apps Script deployment or Google Sheets service-account connection, durable Redis, a random signing secret, exact public site URL and allowed origins. Local filesystem storage is rejected in production by code.
 - Run synthetic assessment/contact writes in the intended private worksheets; verify duplicate/conflict and uncertain recovery. Ensure the durable store has backups and owner access.
 - Confirm contact details, policy fit, asset permissions, product status and case attribution. Keep anonymous labels and qualitative claims until approvals exist. Review public indexing and canonical/OG settings.
-- Optional calendar renders only with a public `NEXT_PUBLIC_CALENDAR_URL`. Analytics remain off; no automatic inquiry email is implemented.
+- Optional calendar renders only with a public `NEXT_PUBLIC_CALENDAR_URL`. No automatic inquiry email is implemented.
+- GA4 uses the `Main Website` stream (`G-1VH3KLDV9N`) after analytics opt-in. It defaults to enabled on Vercel production. Set `ANALYTICS_ENABLED=true` for an explicit local test or `ANALYTICS_ENABLED=false` to disable the integration. The site sends page views itself, so leave automatic history-based page views, form interactions, and site search off for this stream.
 - Run production QA and performance on the actual host before DNS/public indexing. Do not infer field Core Web Vitals from local Lighthouse.
 
 ## Evidence and QA

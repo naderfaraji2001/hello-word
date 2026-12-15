@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CookieConsent } from '@/components/cookie-consent';
+import { analyticsEnabled } from '@/lib/analytics/config';
 import { pageMetadata, siteOrigin } from '@/lib/content/metadata';
 import { homeTitle, homeLead } from '@/content/navigation';
 import './globals.css';
@@ -35,7 +36,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <Header />
       {children}
       <Footer />
-      <CookieConsent />
+      <CookieConsent analyticsEnabled={analyticsEnabled} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replace(/</g, '\\u003c') }} />
     </body>
   </html>;
