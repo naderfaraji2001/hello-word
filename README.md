@@ -13,7 +13,7 @@ pnpm setup
 pnpm dev
 ```
 
-Open http://localhost:3000. If that port belongs to another process, use `pnpm dev --port 3002` and update both `ALLOWED_ORIGINS` and `NEXT_PUBLIC_SITE_URL` in `.env.local`. Do not terminate another application's process.
+Open http://localhost:3000. If that port belongs to another process, use `pnpm dev --port 3002` and update `ALLOWED_ORIGINS` in `.env.local`. Do not terminate another application's process.
 
 `pnpm setup` preserves existing `.env.local` and creates a random signing secret when the file is absent. It never overwrites an existing configuration. Existing blank signing secrets need a random value of at least 32 characters. Secrets never belong in `NEXT_PUBLIC_` values. Do not commit .env.local.
 
@@ -89,7 +89,7 @@ After changing the script, use **Deploy → Manage deployments → Edit → New 
 3. Use headers in `docs/sheets-headers.json` (31 columns A:AE and 15 columns A:O). Header setup is an explicit owner operation, never a visitor request side effect.
 4. In `.env.local` set `LEAD_STORAGE=google_sheets`, `GOOGLE_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, and `GOOGLE_PRIVATE_KEY` (escaped `\n` normalized server-side). Tab defaults are documented in `.env.example`.
 5. Configure a durable Redis REST service with `REDIS_REST_URL` and `REDIS_REST_TOKEN` supporting GET, SET NX, INCR and EXPIRE. These settings are required even for Sheets development to keep one reliable connected-mode policy. No external service was created during this task.
-6. Set a unique random `RECEIPT_SIGNING_SECRET`, exact `ALLOWED_ORIGINS` and canonical site URL. Never expose credentials to client code.
+6. Set a unique random `RECEIPT_SIGNING_SECRET` and exact `ALLOWED_ORIGINS`. Never expose credentials to client code.
 7. Send one clearly marked synthetic request and personally verify one row in the correct worksheet before calling the integration connected. Test contact separately. Verify access ownership and rotation procedure with your team.
 
 The server appends RAW values with INSERT_ROWS and confirms `updatedRows === 1`. It disables automatic retries of append. A durable per-ID lock binds form type and payload hash. Unknown results remain uncertain; reconciliation reads only the ID column and never blindly appends again. Unresolved states require operator review of the ID, provider logs and sheet. Never expire/clear an uncertain lock merely to force a retry. This is conservative at-most-one append attempt with reconciliation, not a transactional exactly-once guarantee. For stronger delivery guarantees later use a durable database/outbox as the source of truth.
@@ -102,7 +102,8 @@ Rotate service account keys through Google Cloud, replace the secret in server e
 
 - The existing Vercel project is `utopia` in the Utopia team. Production follows `master` in `naderfaraji2001/hello-word`. Use the repository root (the local `website` directory), the pnpm lockfile and Node 22.
 - Set build `pnpm build`, Next.js preset. Keep source evidence/inputs/lead files out of the repository/deployment.
-- Set production environment to a verified Apps Script deployment or Google Sheets service-account connection, durable Redis, a random signing secret, exact public site URL and allowed origins. Local filesystem storage is rejected in production by code.
+- Set production environment to a verified Apps Script deployment or Google Sheets service-account connection, durable Redis, a random signing secret and exact allowed origins. Local filesystem storage is rejected in production by code.
+- Canonical URLs, social metadata, organization data and the sitemap use `https://www.utopiats.com` in every build, including Preview. The shared origin is defined in `src/lib/content/metadata.ts`.
 - Run synthetic assessment/contact writes in the intended private worksheets; verify duplicate/conflict and uncertain recovery. Ensure the durable store has backups and owner access.
 - Confirm contact details, policy fit, asset permissions, product status and case attribution. Keep anonymous labels and qualitative claims until approvals exist. Review public indexing and canonical/OG settings.
 - Optional calendar renders only with a public `NEXT_PUBLIC_CALENDAR_URL`. No automatic inquiry email is implemented.

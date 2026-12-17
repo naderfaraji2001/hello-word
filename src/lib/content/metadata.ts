@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
-export const siteOrigin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+// Preview and production builds both identify the public www URL as canonical.
+export const siteOrigin = 'https://www.utopiats.com';
 
 export function pageMetadata(path: string, title: string, description: string, type: 'website' | 'article' = 'website'): Metadata {
   const shareTitle = title.endsWith('Utopia Tech') ? title : `${title} | Utopia Tech`;

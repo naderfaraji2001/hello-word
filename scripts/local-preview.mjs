@@ -24,7 +24,6 @@ const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', ...arg
     LOCAL_LEADS_DIR: `data/local/review-${port}`,
     ALLOWED_ORIGINS: origin,
     RECEIPT_SIGNING_SECRET: randomBytes(32).toString('hex'),
-    NEXT_PUBLIC_SITE_URL: origin,
     NEXT_PUBLIC_CALENDAR_URL: '',
   },
 });

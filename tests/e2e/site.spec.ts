@@ -8,6 +8,7 @@ import pages from '../../src/content/pages.json';
 const assessmentHeading = 'We received your assessment request.';
 const invalidReceipt = 'We couldn’t confirm a request from this link.';
 const submitLabel = 'Submit assessment request';
+const publicOrigin = 'https://www.utopiats.com';
 const routes = [
   ...pages.filter(page => page.route.startsWith('/') && !page.route.startsWith('/case-studies/')).map(page => page.route),
   ...caseStudies.map(caseHref),
@@ -40,7 +41,7 @@ async function assertStored(type: 'assessment' | 'contact', email: string, expec
   expect(matches[0].row).toContain(email);
 }
 
-test('all 53 pages return English, left-to-right HTML and route-specific social metadata', async ({ request, baseURL }) => {
+test('all 53 pages return English, left-to-right HTML and route-specific social metadata', async ({ request }) => {
   expect(routes).toHaveLength(53);
   const titles = new Set<string>();
   for (const route of routes) {
@@ -51,7 +52,11 @@ test('all 53 pages return English, left-to-right HTML and route-specific social 
     expect(html, route).toContain('noindex, nofollow');
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
     expect(canonical, route).toBeTruthy();
-    expect(new URL(canonical!).href, route).toBe(new URL(route, baseURL).href);
+    const expectedUrl = new URL(route, publicOrigin).href;
+    expect(new URL(canonical!).href, route).toBe(expectedUrl);
+    const shareUrl = html.match(/property="og:url" content="([^"]+)"/)?.[1];
+    expect(shareUrl, route).toBeTruthy();
+    expect(new URL(shareUrl!).href, route).toBe(expectedUrl);
     expect(html, route).toContain('property="og:description"');
     expect(html, route).toContain('name="twitter:description"');
     expect(html, route).toContain('/media/utopia-social.png');
@@ -66,7 +71,7 @@ test('all 53 pages return English, left-to-right HTML and route-specific social 
   expect(og.headers()['content-type']).toContain('image/png');
 });
 
-test('historical URLs return real 404s, the alias redirects, and sitemap matches the inventory', async ({ request, baseURL }) => {
+test('historical URLs return real 404s, the alias redirects, and sitemap matches the inventory', async ({ request }) => {
   for (const route of ['/not-a-utopia-page', '/services', '/blog', '/case-studies/aws-audit', '/case-studies/godaddy-migration', '/case-studies/lab-group-mobile-bi', '/legal/missing']) {
     const response = await request.get(route);
     expect(response.status(), route).toBe(404);
@@ -78,7 +83,7 @@ test('historical URLs return real 404s, the alias redirects, and sitemap matches
   expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort())
-    .toEqual(routes.filter(route => route !== '/assessment/thank-you').map(route => baseURL + route).sort());
+    .toEqual(routes.filter(route => route !== '/assessment/thank-you').map(route => new URL(route, publicOrigin).href).sort());
   const direct = await request.get('/assessment/thank-you');
   expect(await direct.text()).toContain(invalidReceipt);
 });
