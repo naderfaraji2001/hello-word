@@ -2,6 +2,17 @@ export const CONSENT_STORAGE_KEY = 'utopia-cookie-consent-v1';
 export const CONSENT_VERSION = 1;
 export const CONSENT_VALID_DAYS = 180;
 
+export function readConsentDecision() {
+  try {
+    const value = JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) || 'null');
+    const age = Date.now() - new Date(value?.decidedAt).getTime();
+    if (value?.version === CONSENT_VERSION && value.categories?.essential === true && age >= 0 && age <= CONSENT_VALID_DAYS * 86400000) {
+      return { analytics: value.categories.analytics === true };
+    }
+  } catch {}
+  return null;
+}
+
 export type ConsentCategory = 'essential' | 'analytics' | 'functional' | 'marketing';
 
 export const consentCategories = {

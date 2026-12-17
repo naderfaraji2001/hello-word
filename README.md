@@ -109,6 +109,7 @@ Rotate service account keys through Google Cloud, replace the secret in server e
 - Confirm contact details, policy fit, asset permissions, product status and case attribution. Keep anonymous labels and qualitative claims until approvals exist. Review public indexing and canonical/OG settings.
 - Optional calendar renders only with a public `NEXT_PUBLIC_CALENDAR_URL`. No automatic inquiry email is implemented.
 - GA4 uses the `Main Website` stream (`G-1VH3KLDV9N`) after analytics opt-in. It defaults to enabled on Vercel production. Set `ANALYTICS_ENABLED=true` for an explicit local test or `ANALYTICS_ENABLED=false` to disable the integration. The site sends page views itself, so leave automatic history-based page views, form interactions, and site search off for this stream.
+- Successful Assessment and Contact requests send `assessment_form_submitted` or `contact_form_submitted` only after the shared confirmation flow verifies persistence and analytics consent is valid. Keep both events marked as key events with Once per event counting. Form inputs, submission identifiers and receipt tokens are excluded from the event parameters.
 - Run production QA and performance on the actual host before DNS/public indexing. Do not infer field Core Web Vitals from local Lighthouse.
 
 ## Evidence and QA

@@ -2,20 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { CONSENT_STORAGE_KEY, CONSENT_VALID_DAYS, CONSENT_VERSION, consentCategories } from '@/lib/privacy/registry';
+import { CONSENT_STORAGE_KEY, CONSENT_VERSION, consentCategories, readConsentDecision } from '@/lib/privacy/registry';
 import { GoogleAnalytics, setAnalyticsPermission } from './google-analytics';
 
 const openEvent = 'utopia:open-cookie-settings';
-function readDecision() {
-  try {
-    const value = JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) || 'null');
-    const age = Date.now() - new Date(value?.decidedAt).getTime();
-    if (value?.version === CONSENT_VERSION && value.categories?.essential === true && age >= 0 && age <= CONSENT_VALID_DAYS * 86400000) {
-      return { analytics: value.categories.analytics === true };
-    }
-  } catch {}
-  return null;
-}
 
 export function CookieSettingsButton() {
   return <button type="button" className="footer-utility-button" onClick={() => window.dispatchEvent(new Event(openEvent))}>Cookie Settings</button>;
@@ -30,7 +20,7 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
 
   useEffect(() => {
     const sync = () => {
-      const decision = readDecision();
+      const decision = readConsentDecision();
       const allowed = analyticsEnabled && decision?.analytics === true;
       if (analyticsEnabled) setAnalyticsPermission(allowed);
       setAnalyticsAllowed(allowed);
@@ -38,7 +28,7 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
     };
     const open = () => {
       priorFocus.current = document.activeElement as HTMLElement;
-      setAnalyticsChoice(readDecision()?.analytics === true);
+      setAnalyticsChoice(readConsentDecision()?.analytics === true);
       dialog.current?.showModal();
     };
     const onStorage = (event: StorageEvent) => {
@@ -88,7 +78,7 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
       <div className="consent-actions"><button type="button" className="button" onClick={() => savePreferences(analyticsChoice)}>Save preferences</button></div>
     </dialog>
     {notice && <section className="consent-banner" aria-label="Cookie notice">
-      <div><strong>{analyticsEnabled ? 'Cookie preferences' : 'Essential storage'}</strong><p>{analyticsEnabled ? 'We use essential storage for forms and site preferences. With your permission, Google Analytics measures page visits.' : 'We use essential browser storage for forms and site preferences.'}</p></div>
+      <div><strong>{analyticsEnabled ? 'Cookie preferences' : 'Essential storage'}</strong><p>{analyticsEnabled ? 'We use essential storage for forms and site preferences. With your permission, Google Analytics measures page visits and completed inquiries.' : 'We use essential browser storage for forms and site preferences.'}</p></div>
       <div className="consent-actions">
         <button type="button" className="plain-button" onClick={() => window.dispatchEvent(new Event(openEvent))}>Manage preferences</button>
         {analyticsEnabled && <button type="button" className="button" onClick={() => savePreferences(true)}>Allow analytics</button>}
