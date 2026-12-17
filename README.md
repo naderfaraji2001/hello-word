@@ -42,7 +42,7 @@ Browser tests expect a development server on port 3000 and use synthetic busines
 
 ## Content and architecture
 
-30 inventory records (29 routes plus real not-found), 14 home modules, five service details, three industry details, four anonymous case studies, three complete articles, company/approach/partner pages and policy drafts. Server components render content; client islands handle menu, GSAP, accordion, comparison and forms. Fonts self-host via Next/font. Local and preview indexing is disabled. `robots.ts` and metadata must be intentionally changed only for an approved public launch.
+30 inventory records (29 routes plus real not-found), 14 home modules, five service details, three industry details, four anonymous case studies, three complete articles, company/approach/partner pages and policy drafts. Server components render content; client islands handle menu, GSAP, accordion, comparison and forms. Fonts self-host via Next/font. Indexing is enabled on the canonical domain in Vercel Production. Preview, local builds, alternate hosts and the assessment confirmation carry noindex directives. The confirmation is excluded from the sitemap, and crawlers can read its noindex directives.
 
 Content lives in `src/content/pages.json` and `src/content/site.ts`. `ContentRepository` in `src/lib/content/repository.ts` is the CMS contract. A future Sanity implementation supplies the same typed methods; schema fields are declared there. No CMS editor, account or paid subscription is required. Never expose `docs/evidence` or a future private client association in the browser.
 
@@ -104,6 +104,7 @@ Rotate service account keys through Google Cloud, replace the secret in server e
 - Set build `pnpm build`, Next.js preset. Keep source evidence/inputs/lead files out of the repository/deployment.
 - Set production environment to a verified Apps Script deployment or Google Sheets service-account connection, durable Redis, a random signing secret and exact allowed origins. Local filesystem storage is rejected in production by code.
 - Canonical URLs, social metadata, organization data and the sitemap use `https://www.utopiats.com` in every build, including Preview. The shared origin is defined in `src/lib/content/metadata.ts`.
+- Production advertises the sitemap in `robots.txt`. Non-production builds omit the sitemap directive in robots.txt and use both the robots meta tag and `X-Robots-Tag` to prevent indexing. Keep Vercel's system environment variables enabled so the production build can identify its environment.
 - Run synthetic assessment/contact writes in the intended private worksheets; verify duplicate/conflict and uncertain recovery. Ensure the durable store has backups and owner access.
 - Confirm contact details, policy fit, asset permissions, product status and case attribution. Keep anonymous labels and qualitative claims until approvals exist. Review public indexing and canonical/OG settings.
 - Optional calendar renders only with a public `NEXT_PUBLIC_CALENDAR_URL`. No automatic inquiry email is implemented.

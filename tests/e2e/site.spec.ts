@@ -50,6 +50,7 @@ test('all 53 pages return English, left-to-right HTML and route-specific social 
     const html = await response.text();
     expect(html, route).toContain('lang="en" dir="ltr"');
     expect(html, route).toContain('noindex, nofollow');
+    expect(response.headers()['x-robots-tag'], route).toContain('noindex');
     const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
     expect(canonical, route).toBeTruthy();
     const expectedUrl = new URL(route, publicOrigin).href;
@@ -80,7 +81,10 @@ test('historical URLs return real 404s, the alias redirects, and sitemap matches
   const redirect = await request.get('/solutions/patient-engagement', { maxRedirects: 0 });
   expect(redirect.status()).toBe(308);
   expect(redirect.headers().location).toBe('/products/behavioral-health-application');
-  expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
+  const robots = await (await request.get('/robots.txt')).text();
+  expect(robots).toContain('Allow: /');
+  expect(robots).not.toContain('Disallow: /');
+  expect(robots).not.toContain('Sitemap:');
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect([...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort())
     .toEqual(routes.filter(route => route !== '/assessment/thank-you').map(route => new URL(route, publicOrigin).href).sort());

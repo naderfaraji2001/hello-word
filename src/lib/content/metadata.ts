@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 
 // Preview and production builds both identify the public www URL as canonical.
 export const siteOrigin = 'https://www.utopiats.com';
+export const publicIndexingEnabled = process.env.VERCEL_ENV === 'production'
+  && process.env.UTOPIA_LOCAL_REVIEW !== '1';
 
 export function pageMetadata(path: string, title: string, description: string, type: 'website' | 'article' = 'website'): Metadata {
   const shareTitle = title.endsWith('Utopia Tech') ? title : `${title} | Utopia Tech`;

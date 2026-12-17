@@ -5,7 +5,10 @@ import { Button, InlineLink, PageIntro } from '@/components/ui';
 import { pageMetadata } from '@/lib/content/metadata';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMetadata('/assessment/thank-you', 'Assessment request confirmation', 'Check whether your assessment request was received by Utopia Tech.');
+export const metadata = {
+  ...pageMetadata('/assessment/thank-you', 'Assessment request confirmation', 'Check whether your assessment request was received by Utopia Tech.'),
+  robots: { index: false, follow: false },
+};
 
 async function findRequest(id: string) {
   try { return await lookup('assessment', id); } catch { return false; }

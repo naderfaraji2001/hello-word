@@ -1,10 +1,25 @@
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
+import { publicIndexingEnabled, siteOrigin } from './src/lib/content/metadata';
 
 export default function config(phase: string): NextConfig {
   return {
     distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
     devIndicators: false,
+    async headers() {
+      const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+      if (!publicIndexingEnabled) {
+        return [{ source: '/:path*', headers: noindex }];
+      }
+      return [
+        { source: '/assessment/thank-you', headers: noindex },
+        {
+          source: '/:path*',
+          missing: [{ type: 'host', value: new URL(siteOrigin).hostname.replaceAll('.', '\\.') }],
+          headers: noindex,
+        },
+      ];
+    },
     async redirects() {
       return [
         { source: '/solutions/patient-engagement', destination: '/products/behavioral-health-application', permanent: true },

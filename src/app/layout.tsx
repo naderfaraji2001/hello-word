@@ -4,7 +4,7 @@ import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { CookieConsent } from '@/components/cookie-consent';
 import { analyticsEnabled } from '@/lib/analytics/config';
-import { pageMetadata, siteOrigin } from '@/lib/content/metadata';
+import { pageMetadata, publicIndexingEnabled, siteOrigin } from '@/lib/content/metadata';
 import { homeTitle, homeLead } from '@/content/navigation';
 import './globals.css';
 
@@ -18,7 +18,7 @@ const mona = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
-  robots: { index: false, follow: false },
+  robots: { index: publicIndexingEnabled, follow: publicIndexingEnabled },
   ...pageMetadata('/', homeTitle, homeLead),
 };
 
