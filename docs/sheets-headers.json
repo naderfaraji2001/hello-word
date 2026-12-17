@@ -47,6 +47,12 @@
     "consent_received_at_utc",
     "source_path",
     "lead_status",
-    "internal_notes"
+    "internal_notes",
+    "payload_hash",
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_content",
+    "utm_term"
   ]
 }

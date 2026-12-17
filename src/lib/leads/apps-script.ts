@@ -4,7 +4,7 @@ import {z} from 'zod';
 import type {FormType} from './mapping';
 
 type ScriptRequest =
-  | {operation:'save';type:FormType;submissionId:string;hash:string;row:(string|boolean)[]}
+  | {operation:'save';type:FormType;submissionId:string;hash:string;legacyHash?:string;row:(string|boolean)[]}
   | {operation:'lookup';type:FormType;submissionId:string}
   | {operation:'rate';key:string};
 

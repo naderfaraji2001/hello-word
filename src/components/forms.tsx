@@ -4,6 +4,7 @@ import styles from './forms.module.css';
 import { patientInfoNote } from '@/content/navigation';
 import { Button } from './ui';
 import { trackFormSubmission } from '@/lib/analytics/events';
+import { readAttribution, validAttribution, type Attribution } from '@/lib/analytics/attribution';
 
 const stepNames = ['Your organization', 'Your priorities', 'Your details'];
 const answerLabels: Record<string, string> = {
@@ -25,7 +26,7 @@ const confirmedAttempts = new Set<string>();
 type Values={ [key:string]:string|string[]|boolean|undefined};
 function Multi({label,options,value,onChange,max=7,id,error}:{id:string;error?:string;label:string;options:Record<string,string>;value:string[];onChange:(v:string[])=>void;max?:number}){const [warning,setWarning]=useState('');return <div className="field"><label htmlFor={id}>{label}</label><Popover.Root><Popover.Trigger id={id} aria-invalid={!!error} aria-describedby={error?id+'-error':undefined} className="select-trigger" aria-label={label}><span>{value.length?`${value.length} selected`:'Choose options'}</span><CaretDown aria-hidden="true" weight="regular" size={18}/></Popover.Trigger><Popover.Portal><Popover.Content className="multi-options" sideOffset={8} align="start"><p className="small">{max===2?'Choose up to two.':'Choose all that apply.'}</p>{Object.entries(options).map(([k,v])=><label key={k}><input type="checkbox" checked={value.includes(k)} onChange={()=>{setWarning('');if(value.includes(k)){onChange(value.filter(x=>x!==k));return;}if(value.length>=max){setWarning('You can choose up to two challenges. Remove one to choose another.');return;}onChange(k==='not_sure'?['not_sure']:[...value.filter(x=>x!=='not_sure'),k]);}}/>{v}</label>)}<p role="status" className="field-error">{warning}</p><Popover.Close className="plain-button">Done <Check aria-hidden="true" weight="regular" size={16}/></Popover.Close></Popover.Content></Popover.Portal></Popover.Root><div className="selected-chips">{value.map(k=><button key={k} type="button" aria-label={`Remove ${options[k]}`} onClick={()=>onChange(value.filter(x=>x!==k))}>{options[k]}<X aria-hidden="true" weight="regular" size={12}/></button>)}</div>{error&&<span id={id+'-error'} className="field-error">{error}</span>}{max===2&&<small>Choose one or two. You can remove a selection to choose another.</small>}</div>}
 function ErrorBox({errors}:{errors:Record<string,string>}){const ref=useRef<HTMLDivElement>(null);useEffect(()=>{if(Object.keys(errors).length)ref.current?.focus();},[errors]);return Object.keys(errors).length?<div className="error-summary" ref={ref} tabIndex={-1} role="alert"><strong>Check the highlighted fields to continue.</strong><ul>{Object.entries(errors).map(([k,v])=><li key={k}><a href={'#'+k}>{v}</a></li>)}</ul></div>:null;}
-export function InquiryForm({contact=false}:{contact?:boolean}){const query=useSearchParams();const attemptKey=contact?'utopia-contact-attempt-v1':'utopia-assessment-attempt-v1';const checkingKey=contact?'utopia-contact-checking-v1':'utopia-assessment-checking-v1';const {register,watch,setValue,getValues,reset}=useForm<Values>({defaultValues:{schemaVersion:'1',topChallenges:[],systems:[],website:'',contactConsent:false,intent:'general'}});const v=watch();const [step,setStep]=useState(1),[errors,setErrors]=useState<Record<string,string>>({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);const attempt=useRef<{hash:string;id:string}>({hash:'',id:''});const restored=useRef(false);const [checkingToken,setCheckingToken]=useState('');const stepHeading=useRef<HTMLHeadingElement>(null);
+export function InquiryForm({contact=false}:{contact?:boolean}){const query=useSearchParams();const attemptKey=contact?'utopia-contact-attempt-v1':'utopia-assessment-attempt-v1';const checkingKey=contact?'utopia-contact-checking-v1':'utopia-assessment-checking-v1';const {register,watch,setValue,getValues,reset}=useForm<Values>({defaultValues:{schemaVersion:'1',topChallenges:[],systems:[],website:'',contactConsent:false,intent:'general'}});const v=watch();const [step,setStep]=useState(1),[errors,setErrors]=useState<Record<string,string>>({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);const attempt=useRef<{hash:string;id:string;attribution?:Attribution}>({hash:'',id:''});const restored=useRef(false);const [checkingToken,setCheckingToken]=useState('');const stepHeading=useRef<HTMLHeadingElement>(null);
 const [receivedReference,setReceivedReference]=useState('');
 const confirmation=useRef<HTMLElement>(null);
 const formRef = useRef<HTMLFormElement>(null);
@@ -77,7 +78,12 @@ async function submit() {
   try {
     const payload = normalize({ ...getValues(), schemaVersion: '1', sourcePath: contact ? '/contact' : '/assessment' }) as FieldValues;
     const fingerprint = JSON.stringify(payload);
-    if (attempt.current.hash !== fingerprint) attempt.current = { hash: fingerprint, id: crypto.randomUUID() };
+    if (attempt.current.hash !== fingerprint) {
+      attempt.current = { hash: fingerprint, id: crypto.randomUUID(), attribution: readAttribution() };
+    }
+    // A retry keeps the original campaign, but never sends it after consent expires or is withdrawn.
+    attempt.current.attribution = validAttribution(attempt.current.attribution);
+    if (attempt.current.attribution) payload.utm = attempt.current.attribution.campaign;
     payload.submissionId = attempt.current.id;
     try { sessionStorage.setItem(attemptKey, JSON.stringify(attempt.current)); } catch {}
 
@@ -110,13 +116,14 @@ async function submit() {
   }
 }
 function complete(reference:string, duplicate=false){
+  const campaign = validAttribution(attempt.current.attribution)?.campaign;
   removeStored(attemptKey);
   removeStored(checkingKey);
   attempt.current = { hash: '', id: '' };
   setCheckingToken('');
   if (!confirmedAttempts.has(reference)) {
     confirmedAttempts.add(reference);
-    trackFormSubmission(contact ? 'contact' : 'assessment');
+    trackFormSubmission(contact ? 'contact' : 'assessment', campaign);
   }
   if(contact){
     setMessage('We received your message.');

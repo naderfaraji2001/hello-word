@@ -1,5 +1,6 @@
 import { ANALYTICS_COOKIE_DAYS, GOOGLE_ANALYTICS_ID } from './config';
 import { readConsentDecision } from '../privacy/registry';
+import { campaignEventParameters, type Campaign } from './campaign';
 
 export const disableKey = `ga-disable-${GOOGLE_ANALYTICS_ID}` as const;
 export type AnalyticsWindow = Window & {
@@ -39,7 +40,7 @@ export function getAllowedTag(pageParameters: PageParameters) {
   return browser.gtag;
 }
 
-export function trackFormSubmission(form: 'assessment' | 'contact') {
+export function trackFormSubmission(form: 'assessment' | 'contact', campaign?: Campaign) {
   try {
     const pageParameters = {
       page_location: `${window.location.origin}/${form}`,
@@ -48,6 +49,7 @@ export function trackFormSubmission(form: 'assessment' | 'contact') {
     const gtag = getAllowedTag(pageParameters);
     gtag?.('event', form === 'assessment' ? 'assessment_form_submitted' : 'contact_form_submitted', {
       ...pageParameters,
+      ...campaignEventParameters(campaign),
       send_to: GOOGLE_ANALYTICS_ID,
     });
   } catch {

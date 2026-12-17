@@ -6,7 +6,7 @@ import {appsScriptRepository,Conflict,durableRate,lookup,storage} from '../../sr
 import {appsScriptRequest} from '../../src/lib/leads/apps-script';
 import {handle} from '../../src/lib/leads/handler';
 import {assessmentSchema,contactSchema} from '../../src/lib/validation/forms';
-import {assessmentColumns,contactColumns,toRow} from '../../src/lib/leads/mapping';
+import {assessmentColumns,contactColumns,contactBaseColumns,campaignColumns,toRow} from '../../src/lib/leads/mapping';
 import {sample} from './fixture';
 
 const secret = 'test-only-connection-secret-'.repeat(3);
@@ -150,7 +150,7 @@ it('connects the server adapter to the actual script with signed Unicode request
   const sheet=f.sheets.get('Assessment Requests')!;
   expect(sheet.rows).toHaveLength(2);
   expect(sheet.rows[0]).toEqual([...assessmentColumns,'payload_hash']);
-  expect(f.sheets.get('Contact Requests')!.rows[0]).toEqual([...contactColumns,'payload_hash']);
+  expect(f.sheets.get('Contact Requests')!.rows[0]).toEqual([...contactBaseColumns,'payload_hash',...campaignColumns]);
   expect(sheet.rows[1][15]).toBe(lead.name);
   expect(sheet.rows[1][16]).toBe(lead.organization);
   expect(sheet.rows[1][18]).toBe(lead.phone);
@@ -208,6 +208,34 @@ it('saves contact requests separately and enforces a durable limit across reques
   expect(await durableRate(key)).toBe(false);
   f.properties.set('rate:'+key,JSON.stringify({count:8,until:Date.now()-1}));
   expect(await durableRate(key)).toBe(true);
+});
+
+it('adds Contact campaign columns without moving legacy data or the payload hash, and accepts old and new writers',async()=>{
+  const f=fixture();
+  const sheet=f.sheets.get('Contact Requests')!;
+  const oldLead=contactSchema.parse({...sample,submissionId:randomUUID(),intent:'general',message:'Legacy synthetic inquiry.'});
+  sheet.rows[0]=[...contactBaseColumns,'payload_hash'];
+  const oldRow=toRow('contact',oldLead,'old-time').slice(0,15);
+  const hash='a'.repeat(64);
+  expect((await appsScriptRequest({operation:'save',type:'contact',submissionId:oldLead.submissionId,hash,row:oldRow})).status).toBe('saved');
+  const oldCells=sheet.rows[1].slice();
+  f.context.setup();
+  f.context.setup();
+  expect(sheet.rows[0]).toEqual([...contactBaseColumns,'payload_hash',...campaignColumns]);
+  expect(sheet.rows[1]).toEqual(oldCells);
+  expect((await appsScriptRequest({operation:'save',type:'contact',submissionId:oldLead.submissionId,hash,row:oldRow})).status).toBe('duplicate');
+
+  const utm={source:'linkedin',medium:'social',campaign:'lab_workflows',content:'nader_post_01'};
+  const lead=contactSchema.parse({...oldLead,submissionId:randomUUID(),utm});
+  expect((await storage().save('contact',lead)).status).toBe('saved');
+  expect(sheet.rows[2].slice(16,21)).toEqual(['linkedin','social','lab_workflows','nader_post_01','']);
+  expect(sheet.rows[2][15]).toMatch(/^[a-f0-9]{64}$/);
+  expect((await storage().save('contact',{...lead,utm:undefined})).status).toBe('duplicate');
+  expect((await storage().save('contact',{...lead,utm:{...utm,content:'nader_post_02'}})).status).toBe('duplicate');
+  expect(sheet.rows[2].slice(16,21)).toEqual(['linkedin','social','lab_workflows','nader_post_01','']);
+  expect(sheet.rows).toHaveLength(3);
+  await expect(storage().save('contact',{...lead,message:'Different business inquiry.'})).rejects.toBeInstanceOf(Conflict);
+  expect(contactColumns).toHaveLength(20);
 });
 
 it('rejects tampered or expired requests and never confirms a busy or broken deployment',async()=>{

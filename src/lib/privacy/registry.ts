@@ -7,7 +7,10 @@ export function readConsentDecision() {
     const value = JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY) || 'null');
     const age = Date.now() - new Date(value?.decidedAt).getTime();
     if (value?.version === CONSENT_VERSION && value.categories?.essential === true && age >= 0 && age <= CONSENT_VALID_DAYS * 86400000) {
-      return { analytics: value.categories.analytics === true };
+      return {
+        analytics: value.categories.analytics === true,
+        analyticsGrantedAt: typeof value.analyticsGrantedAt === 'string' ? value.analyticsGrantedAt : String(value.decidedAt),
+      };
     }
   } catch {}
   return null;

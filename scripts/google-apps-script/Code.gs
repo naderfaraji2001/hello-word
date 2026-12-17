@@ -13,6 +13,7 @@ const FORMS = {
     tab: 'Contact Requests',
     columns: ['submission_id', 'received_at_utc', 'form_type', 'schema_version', 'name', 'work_email', 'organization', 'intent', 'message', 'contact_consent', 'consent_version', 'consent_received_at_utc', 'source_path', 'lead_status', 'internal_notes'],
     ignoredOnRetry: [1, 11, 13, 14],
+    campaignColumns: ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'],
   },
 };
 
@@ -26,7 +27,8 @@ function setup() {
     const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
     Object.keys(FORMS).forEach(function(type) {
       const form = FORMS[type];
-      const headers = form.columns.concat('payload_hash');
+      const headers = form.columns.concat('payload_hash', form.campaignColumns || []);
+      const hashColumn = form.columns.length + 1;
       const sheet = spreadsheet.getSheetByName(form.tab) || spreadsheet.insertSheet(form.tab);
       if (sheet.getMaxColumns() < headers.length) {
         sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
@@ -35,15 +37,25 @@ function setup() {
         sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
       } else {
         verifyHeaders_(sheet, form);
-        const hashHeader = sheet.getRange(1, headers.length).getValue();
-        if (hashHeader && hashHeader !== 'payload_hash') {
-          throw new Error('The extra metadata column is already in use.');
+        // Keep the existing hash column in place. Only empty new columns may
+        // receive headers; an existing unrelated column requires owner review.
+        const extra = headers.slice(form.columns.length);
+        for (let i = 0; i < extra.length; i++) {
+          const column = hashColumn + i;
+          const existing = sheet.getRange(1, column).getValue();
+          if (existing && existing !== extra[i]) {
+            throw new Error('The extra metadata column is already in use.');
+          }
+          if (!existing && sheet.getLastRow() > 1 &&
+              sheet.getRange(2, column, sheet.getLastRow() - 1, 1).getValues().some(function(row) { return row[0] !== ''; })) {
+            throw new Error('An unnamed metadata column contains existing data.');
+          }
         }
-        sheet.getRange(1, headers.length).setValue('payload_hash');
+        sheet.getRange(1, hashColumn, 1, extra.length).setValues([extra]);
       }
       sheet.setFrozenRows(1);
       sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
-      sheet.hideColumns(headers.length);
+      sheet.hideColumns(hashColumn);
     });
     SpreadsheetApp.flush();
     console.log('Assessment Requests and Contact Requests are ready.');
@@ -113,11 +125,15 @@ function authenticate_(event) {
 function save_(spreadsheet, request) {
   const form = FORMS[request.type];
   const row = request.row;
-  if (!Array.isArray(row) || row.length !== form.columns.length ||
+  const baseLength = form.columns.length;
+  const campaignLength = (form.campaignColumns || []).length;
+  if (!Array.isArray(row) || (row.length !== baseLength && row.length !== baseLength + campaignLength) ||
       !row.every(function(value) { return typeof value === 'string' || typeof value === 'boolean'; }) ||
       row[0] !== request.submissionId || row[2] !== request.type || !/^[0-9a-f]{64}$/.test(request.hash)) {
     return {status: 'invalid'};
   }
+  const campaignValues = row.slice(baseLength);
+  const hashColumn = baseLength + 1;
 
   const properties = PropertiesService.getScriptProperties();
   const pendingKey = 'pending:' + request.submissionId;
@@ -131,10 +147,11 @@ function save_(spreadsheet, request) {
     const priorRow = findRow_(priorSheet, request.submissionId);
     if (!priorRow) continue;
     if (priorType !== request.type) return {status: 'conflict'};
-    const stored = priorSheet.getRange(priorRow, 1, 1, row.length + 1).getValues()[0];
-    const storedHash = stored[row.length];
-    const matches = storedHash ? storedHash === request.hash : row.every(function(value, index) {
-      return form.ignoredOnRetry.indexOf(index) !== -1 || String(stored[index]) === String(value);
+    const stored = priorSheet.getRange(priorRow, 1, 1, baseLength + 1).getValues()[0];
+    const storedHash = stored[baseLength];
+    const matches = storedHash ? storedHash === request.hash || storedHash === request.legacyHash : row.slice(0, baseLength).every(function(value, index) {
+      return form.ignoredOnRetry.indexOf(index) !== -1 ||
+        form.columns[index].indexOf('utm_') === 0 || String(stored[index]) === String(value);
     });
     if (!matches) return {status: 'conflict'};
     properties.deleteProperty(pendingKey);
@@ -144,11 +161,18 @@ function save_(spreadsheet, request) {
   const pending = properties.getProperty(pendingKey);
   if (pending) {
     const state = JSON.parse(pending);
-    if (state.hash !== request.hash || state.type !== request.type) return {status: 'conflict'};
+    if ((state.hash !== request.hash && state.hash !== request.legacyHash) || state.type !== request.type) return {status: 'conflict'};
     return {status: 'checking', submissionId: request.submissionId, type: request.type};
   }
 
   const sheet = spreadsheet.getSheetByName(form.tab);
+  if (sheet.getRange(1, hashColumn).getValue() !== 'payload_hash') throw new Error('Hash header missing.');
+  if (campaignValues.length) {
+    const headers = sheet.getRange(1, hashColumn + 1, 1, campaignLength).getValues()[0];
+    if (!form.campaignColumns.every(function(name, i) { return headers[i] === name; })) {
+      throw new Error('Campaign headers missing.');
+    }
+  }
   let lastReservedRow = sheet.getLastRow();
   const allProperties = properties.getProperties();
   Object.keys(allProperties).forEach(function(key) {
@@ -158,17 +182,18 @@ function save_(spreadsheet, request) {
   });
   const rowNumber = lastReservedRow + 1;
   if (rowNumber > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), rowNumber - sheet.getMaxRows());
-  const range = sheet.getRange(rowNumber, 1, 1, row.length + 1);
+  const range = sheet.getRange(rowNumber, 1, 1, baseLength + 1 + campaignValues.length);
   range.setNumberFormat('@');
   properties.setProperty(pendingKey, JSON.stringify({type: request.type, hash: request.hash, rowNumber: rowNumber}));
   // Prefix text with the Sheets literal marker so formulas and phone numbers stay text.
-  const values = row.concat(request.hash).map(function(value) {
+  const values = row.slice(0, baseLength).concat(request.hash, campaignValues).map(function(value) {
     return typeof value === 'string' && value !== '' ? "'" + value : value;
   });
   range.setValues([values]);
   SpreadsheetApp.flush();
   const persisted = range.getValues()[0];
-  if (persisted[0] !== request.submissionId || persisted[row.length] !== request.hash) {
+  if (persisted[0] !== request.submissionId || persisted[baseLength] !== request.hash ||
+      !campaignValues.every(function(value, i) { return String(persisted[hashColumn + i]) === String(value); })) {
     return {status: 'checking', submissionId: request.submissionId, type: request.type};
   }
   properties.deleteProperty(pendingKey);

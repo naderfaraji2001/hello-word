@@ -1,10 +1,17 @@
 import 'server-only';
 import {appsScriptConfiguration,appsScriptRequest} from './apps-script';
-import {appendFile,mkdir,readFile} from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';import {JWT} from 'google-auth-library';import type {Lead} from '../validation/forms';import {toRow,type FormType} from './mapping';
+import {appendFile,mkdir,readFile} from 'node:fs/promises';import path from 'node:path';import {createHash} from 'node:crypto';import {JWT} from 'google-auth-library';import type {Lead} from '../validation/forms';import {toRow,toSheetRow,type FormType} from './mapping';
 export type SaveResult={status:'saved'|'duplicate';submissionId:string;receipt:string}|{status:'uncertain';submissionId:string}|{status:'failed';code:string};
 export interface SubmissionRepository{save(type:FormType,payload:Lead):Promise<SaveResult>}
 export class Conflict extends Error{}
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+// Campaign attribution is a snapshot of the first write, not part of a request's identity.
+function leadHash(type: FormType, payload: Lead) {
+  const business = {...payload};
+  delete business.utm;
+  return hash({type,payload:business});
+}
+
 const processState=globalThis as typeof globalThis & {utopiaLocalWrites?:{queue:Promise<unknown>}};const writes=processState.utopiaLocalWrites??={queue:Promise.resolve()};
 export const localDirectory=()=>path.resolve(process.env.LOCAL_LEADS_DIR||'data/local');
 function localReviewEnabled() {
@@ -17,7 +24,7 @@ export const localRepository:SubmissionRepository={save(type,payload){const task
  if(process.env.NODE_ENV==='production'&&!localReviewEnabled())return{status:'failed',code:'LOCAL_STORAGE_FORBIDDEN_IN_PRODUCTION'} as SaveResult;
  const dir=localDirectory();await mkdir(dir,{recursive:true,mode:0o700});const file=path.join(dir,`${type}-submissions.jsonl`);let lines='';try{lines=await readFile(file,'utf8');}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
  let otherLines='';try{otherLines=await readFile(path.join(dir,`${type==='assessment'?'contact':'assessment'}-submissions.jsonl`),'utf8');}catch(e){if((e as NodeJS.ErrnoException).code!=='ENOENT')throw e;}
- const digest=hash({type,payload});const prior=(lines+'\n'+otherLines).split('\n').filter(Boolean).map(l=>JSON.parse(l)).find(r=>r.payload.submissionId===payload.submissionId);if(prior){if(prior.hash!==digest)throw new Conflict();return{status:'duplicate',submissionId:payload.submissionId,receipt:payload.submissionId} as SaveResult;}
+ const digest=leadHash(type,payload);const prior=(lines+'\n'+otherLines).split('\n').filter(Boolean).map(l=>JSON.parse(l)).find(r=>r.payload.submissionId===payload.submissionId);if(prior){if(prior.type!==type||leadHash(type,prior.payload)!==digest)throw new Conflict();return{status:'duplicate',submissionId:payload.submissionId,receipt:payload.submissionId} as SaveResult;}
  const time=new Date().toISOString();await appendFile(file,JSON.stringify({type,receivedAt:time,hash:digest,payload,row:toRow(type,payload,time)})+'\n',{mode:0o600});return{status:'saved',submissionId:payload.submissionId,receipt:payload.submissionId} as SaveResult;
  });writes.queue=task.catch(()=>{});return task;}};
 function redisConfiguration(){
@@ -46,7 +53,7 @@ export const appsScriptRepository:SubmissionRepository={
  async save(type,payload){
   let result;
   try{
-   result=await appsScriptRequest({operation:'save',type,submissionId:payload.submissionId,hash:hash({type,payload}),row:toRow(type,payload,new Date().toISOString())});
+   result=await appsScriptRequest({operation:'save',type,submissionId:payload.submissionId,hash:leadHash(type,payload),legacyHash:hash({type,payload}),row:toRow(type,payload,new Date().toISOString())});
   }catch{
    return{status:'uncertain',submissionId:payload.submissionId};
   }
@@ -58,9 +65,9 @@ export const appsScriptRepository:SubmissionRepository={
  }
 };
 export const sheetsRepository:SubmissionRepository={async save(type,payload){
- const id=payload.submissionId,key=`utopia:submission:${id}`,digest=hash({type,payload});const existing=await redis('GET',key);if(existing){const state=JSON.parse(existing);if(state.hash!==digest||state.type!==type)throw new Conflict();if(state.status==='saved')return{status:'duplicate',submissionId:id,receipt:id};return reconcile(type,id,key,digest);}
- const acquired=await redis('SET',key,JSON.stringify({hash:digest,type,status:'processing'}),'NX');if(!acquired){const raw=await redis('GET',key);if(raw){const winner=JSON.parse(raw);if(winner.hash!==digest||winner.type!==type)throw new Conflict();if(winner.status==='saved')return{status:'duplicate',submissionId:id,receipt:id};}return{status:'uncertain',submissionId:id};}
- try{const client=sheetsClient();const tab=tabName(type);const time=new Date().toISOString();const res=await client.request<{updates?:{updatedRows?:number}}>({url:`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId())}/values/${encodeURIComponent(`'${tab}'!${type==='assessment'?'A:AE':'A:O'}`)}:append`,method:'POST',params:{valueInputOption:'RAW',insertDataOption:'INSERT_ROWS'},data:{values:[toRow(type,payload,time)]},retry:false,timeout:10000});if(res.data.updates?.updatedRows!==1)throw Error('UNCONFIRMED_APPEND');await redis('SET',key,JSON.stringify({hash:digest,type,status:'saved'}));return{status:'saved',submissionId:id,receipt:id};}catch{await redis('SET',key,JSON.stringify({hash:digest,type,status:'uncertain'}));return{status:'uncertain',submissionId:id};}
+ const id=payload.submissionId,key=`utopia:submission:${id}`,digest=leadHash(type,payload),legacyDigest=hash({type,payload});const existing=await redis('GET',key);if(existing){const state=JSON.parse(existing);if((state.hash!==digest&&state.hash!==legacyDigest)||state.type!==type)throw new Conflict();if(state.status==='saved')return{status:'duplicate',submissionId:id,receipt:id};return reconcile(type,id,key,digest);}
+ const acquired=await redis('SET',key,JSON.stringify({hash:digest,type,status:'processing'}),'NX');if(!acquired){const raw=await redis('GET',key);if(raw){const winner=JSON.parse(raw);if((winner.hash!==digest&&winner.hash!==legacyDigest)||winner.type!==type)throw new Conflict();if(winner.status==='saved')return{status:'duplicate',submissionId:id,receipt:id};}return{status:'uncertain',submissionId:id};}
+ try{const client=sheetsClient();const tab=tabName(type);const time=new Date().toISOString();const res=await client.request<{updates?:{updatedRows?:number}}>({url:`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId())}/values/${encodeURIComponent(`'${tab}'!${type==='assessment'?'A:AE':'A:U'}`)}:append`,method:'POST',params:{valueInputOption:'RAW',insertDataOption:'INSERT_ROWS'},data:{values:[toSheetRow(type,payload,time)]},retry:false,timeout:10000});if(res.data.updates?.updatedRows!==1)throw Error('UNCONFIRMED_APPEND');await redis('SET',key,JSON.stringify({hash:digest,type,status:'saved'}));return{status:'saved',submissionId:id,receipt:id};}catch{await redis('SET',key,JSON.stringify({hash:digest,type,status:'uncertain'}));return{status:'uncertain',submissionId:id};}
 }};
 function sheetId(){if(!process.env.GOOGLE_SPREADSHEET_ID)throw Error('SHEETS_NOT_CONFIGURED');return process.env.GOOGLE_SPREADSHEET_ID;}
 function tabName(type:FormType){const t=type==='assessment'?(process.env.GOOGLE_ASSESSMENT_TAB||'Assessment Requests'):(process.env.GOOGLE_CONTACT_TAB||'Contact Requests');return t.replaceAll("'","''");}

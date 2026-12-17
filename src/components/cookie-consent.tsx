@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { CONSENT_STORAGE_KEY, CONSENT_VERSION, consentCategories, readConsentDecision } from '@/lib/privacy/registry';
 import { GoogleAnalytics, setAnalyticsPermission } from './google-analytics';
 
@@ -22,7 +22,7 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
     const sync = () => {
       const decision = readConsentDecision();
       const allowed = analyticsEnabled && decision?.analytics === true;
-      if (analyticsEnabled) setAnalyticsPermission(allowed);
+      setAnalyticsPermission(allowed);
       setAnalyticsAllowed(allowed);
       setNotice(!decision);
     };
@@ -46,23 +46,26 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
 
   function savePreferences(analytics: boolean) {
     const allowed = analyticsEnabled && analytics;
+    const previousDecision = readConsentDecision();
+    const decidedAt = new Date().toISOString();
     const value = {
       version: CONSENT_VERSION,
       categories: { essential: true, analytics: allowed, functional: false, marketing: false },
-      decidedAt: new Date().toISOString(),
+      decidedAt,
+      ...(allowed ? { analyticsGrantedAt: previousDecision?.analytics ? previousDecision.analyticsGrantedAt : decidedAt } : {}),
     };
     try {
       localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(value));
       window.dispatchEvent(new CustomEvent('utopia:consent-changed', { detail: value }));
     } catch {}
-    if (analyticsEnabled) setAnalyticsPermission(allowed);
+    setAnalyticsPermission(allowed);
     setAnalyticsAllowed(allowed);
     setNotice(false);
     dialog.current?.close();
   }
 
   return <>
-    {analyticsEnabled && <GoogleAnalytics allowed={analyticsAllowed} />}
+    {analyticsEnabled && <Suspense fallback={null}><GoogleAnalytics allowed={analyticsAllowed} /></Suspense>}
     <dialog className="consent-panel" ref={dialog} aria-labelledby="consent-title"
       onClose={() => { if (priorFocus.current?.isConnected) priorFocus.current.focus(); }}>
       <div className="consent-panel-head"><h2 id="consent-title">Cookie preferences</h2>
