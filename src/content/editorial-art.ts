@@ -33,10 +33,10 @@ export const menuEditorialArt = {
 
 export const homeCaseArt: Readonly<Record<string, EditorialArt>> = {
   'healthquest-connected-operations': connectedLabArt,
-  'saving-40-plus-staff-hours-a-week-by-connecting-lab-and-billing-systems': illustration(
+  'connecting-lab-and-billing-systems': illustration(
     'lab-to-billing', 'A lab record and a billing record linked by a mint connector.', 960, 522,
   ),
-  'cutting-microsoft-365-licensing-costs-by-47-percent': illustration(
+  'microsoft-365-licensing-review': illustration(
     'licensing-costs', 'An organized stack of software license cards with one card set aside.', 960, 522,
   ),
 };

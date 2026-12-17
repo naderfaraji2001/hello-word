@@ -6,7 +6,7 @@ function archiveIllustration(file: string, alt: string) {
 
 export const caseStudyArt: Readonly<Record<string, EditorialArt>> = {
   ...homeCaseArt,
-  'building-20-lab-interfaces-in-two-months': archiveIllustration(
+  'reusable-lis-emr-interfaces': archiveIllustration(
     'reusable-lab-interfaces', 'A reusable connector module bridges a laboratory record and a clinical record.',
   ),
   'removing-bottlenecks-from-daily-operations': archiveIllustration(
@@ -45,10 +45,10 @@ export const caseStudyArt: Readonly<Record<string, EditorialArt>> = {
   'clearing-a-billing-backlog-without-adding-permanent-staff': archiveIllustration(
     'eligibility-billing-backlog', 'A tray of claim slips beside a sorted stack and a mint review divider.',
   ),
-  'cutting-cloud-hosting-costs-by-48-percent': archiveIllustration(
+  'aws-hosting-cost-review': archiveIllustration(
     'cloud-hosting-rightsizing', 'A smaller mint resource block fits into a cloud-hosting rack.',
   ),
-  'shrinking-lab-system-storage-by-56-percent': archiveIllustration(
+  'laboratory-system-storage-review': archiveIllustration(
     'laboratory-storage-footprint', 'A mint disk sits on a compact stack beside an empty drive tray.',
   ),
   'sbh-integration-and-licensing': archiveIllustration(

@@ -3,7 +3,7 @@ import type { CaseStudy } from "./_components/case-types";
 export const caseStudies: readonly CaseStudy[] = [
   {
     "number": 1,
-    "slug": "saving-40-plus-staff-hours-a-week-by-connecting-lab-and-billing-systems",
+    "slug": "connecting-lab-and-billing-systems",
     "title": "Connecting lab and billing systems",
     "organization": "Medical laboratory",
     "solution": "Revenue cycle & billing",
@@ -30,7 +30,7 @@ export const caseStudies: readonly CaseStudy[] = [
   },
   {
     "number": 2,
-    "slug": "building-20-lab-interfaces-in-two-months",
+    "slug": "reusable-lis-emr-interfaces",
     "title": "Building a reusable way to connect lab and EMR systems",
     "organization": "Medical laboratory",
     "solution": "System integration",
@@ -83,7 +83,7 @@ export const caseStudies: readonly CaseStudy[] = [
   },
   {
     "number": 4,
-    "slug": "cutting-microsoft-365-licensing-costs-by-47-percent",
+    "slug": "microsoft-365-licensing-review",
     "title": "Reducing recurring Microsoft 365 licensing costs",
     "organization": "Medical laboratory",
     "solution": "IT cost & vendor optimization",
@@ -392,7 +392,7 @@ export const caseStudies: readonly CaseStudy[] = [
   },
   {
     "number": 16,
-    "slug": "cutting-cloud-hosting-costs-by-48-percent",
+    "slug": "aws-hosting-cost-review",
     "title": "Reviewing and reducing AWS hosting costs",
     "organization": "Technology operations",
     "solution": "Cloud cost review",
@@ -418,7 +418,7 @@ export const caseStudies: readonly CaseStudy[] = [
   },
   {
     "number": 17,
-    "slug": "shrinking-lab-system-storage-by-56-percent",
+    "slug": "laboratory-system-storage-review",
     "title": "Reducing the storage footprint of a laboratory system",
     "organization": "Medical laboratory",
     "solution": "Laboratory infrastructure",

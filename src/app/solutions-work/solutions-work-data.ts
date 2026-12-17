@@ -24,18 +24,16 @@ const behavioralHealthApp = {
 
 const connections: Readonly<Record<number, SolutionConnection>> = {
   1: {
-    caseSlug: "saving-40-plus-staff-hours-a-week-by-connecting-lab-and-billing-systems",
+    caseSlug: "connecting-lab-and-billing-systems",
     feature: {
       pain: "“Our team spends too much time moving billing information between disconnected systems.”",
       description: "Connect laboratory and billing workflows, reduce manual reconciliation, and make the information needed for billing available at the right point in the process.",
-      outcomeEdits: { "40+ staff hours saved every week (2,000+ hours a year)": "40+ staff hours saved every week" },
     },
   },
   2: {
-    caseSlug: "building-20-lab-interfaces-in-two-months",
+    caseSlug: "reusable-lis-emr-interfaces",
     feature: {
       description: "Connect LIS, EMR, billing, CRM and other business applications through a reusable integration foundation.",
-      outcomeEdits: { "$40,000 saved in development fees ($2,000 per interface)": "$40,000 saved in development fees" },
     },
   },
   3: {
@@ -51,16 +49,10 @@ const connections: Readonly<Record<number, SolutionConnection>> = {
     },
   },
   4: {
-    caseSlug: "cutting-microsoft-365-licensing-costs-by-47-percent",
+    caseSlug: "microsoft-365-licensing-review",
     feature: {
       pain: "“Our technology costs keep increasing, and we don’t understand what we’re paying for.”",
       description: "Review licensing, subscriptions, support arrangements, contracts and overlapping tools to identify avoidable costs and unclear responsibilities.",
-      outcomeEdits: {
-        "Annual licensing cut from $75,000 to $40,000 (47%)": [
-          "Annual licensing reduced from $75,000 to $40,000",
-          "47% reduction in licensing cost",
-        ],
-      },
     },
   },
   5: {

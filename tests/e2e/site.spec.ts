@@ -88,6 +88,26 @@ test('historical URLs return real 404s, the alias redirects, and sitemap matches
   expect(await direct.text()).toContain(invalidReceipt);
 });
 
+test('legacy case URLs redirect once to their corresponding case studies', async ({ request }) => {
+  const oldSlugsByCase = [
+    [1, 'saving-40-plus-staff-hours-a-week-by-connecting-lab-and-billing-systems'],
+    [2, 'building-20-lab-interfaces-in-two-months'],
+    [4, 'cutting-microsoft-365-licensing-costs-by-47-percent'],
+    [16, 'cutting-cloud-hosting-costs-by-48-percent'],
+    [17, 'shrinking-lab-system-storage-by-56-percent'],
+  ] as const;
+  for (const [number, oldSlug] of oldSlugsByCase) {
+    const study = caseStudies.find(item => item.number === number)!;
+    const expected = caseHref(study);
+    const redirect = await request.get('/case-studies/' + oldSlug, { maxRedirects: 0 });
+    expect(redirect.status()).toBe(308);
+    expect(redirect.headers().location).toBe(expected);
+    const destination = await request.get(expected, { maxRedirects: 0 });
+    expect(destination.status()).toBe(200);
+    expect(await destination.text()).toContain(study.title);
+  }
+});
+
 test('desktop and mobile journeys reach the right pages and restore focus', async ({ page }) => {
   await page.goto('/');
   const home = page.getByRole('main');
