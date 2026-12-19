@@ -15,6 +15,7 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
   const [notice, setNotice] = useState(false);
   const [analyticsAllowed, setAnalyticsAllowed] = useState(false);
   const [analyticsChoice, setAnalyticsChoice] = useState(false);
+  const [marketingChoice, setMarketingChoice] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const priorFocus = useRef<HTMLElement | null>(null);
 
@@ -29,6 +30,7 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
     const open = () => {
       priorFocus.current = document.activeElement as HTMLElement;
       setAnalyticsChoice(readConsentDecision()?.analytics === true);
+      setMarketingChoice(readConsentDecision()?.marketing === true);
       dialog.current?.showModal();
     };
     const onStorage = (event: StorageEvent) => {
@@ -44,13 +46,13 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
     };
   }, [analyticsEnabled]);
 
-  function savePreferences(analytics: boolean) {
+  function savePreferences(analytics: boolean, marketing = false) {
     const allowed = analyticsEnabled && analytics;
     const previousDecision = readConsentDecision();
     const decidedAt = new Date().toISOString();
     const value = {
       version: CONSENT_VERSION,
-      categories: { essential: true, analytics: allowed, functional: false, marketing: false },
+      categories: { essential: true, analytics: allowed, functional: false, marketing },
       decidedAt,
       ...(allowed ? { analyticsGrantedAt: previousDecision?.analytics ? previousDecision.analyticsGrantedAt : decidedAt } : {}),
     };
@@ -77,8 +79,12 @@ export function CookieConsent({ analyticsEnabled }: { analyticsEnabled: boolean 
         <label><input type="checkbox" checked={analyticsChoice} onChange={event => setAnalyticsChoice(event.target.checked)} /> <strong>{consentCategories.analytics.label}</strong></label>
         <p>{consentCategories.analytics.description}</p>
       </div>}
+      <div className="consent-category">
+        <label><input type="checkbox" checked={marketingChoice} onChange={event => setMarketingChoice(event.target.checked)} /> <strong>{consentCategories.marketing.label}</strong></label>
+        <p>{consentCategories.marketing.description}</p>
+      </div>
       <p>See the <Link href="/legal/cookie-policy">Cookie Policy</Link> for details.</p>
-      <div className="consent-actions"><button type="button" className="button" onClick={() => savePreferences(analyticsChoice)}>Save preferences</button></div>
+      <div className="consent-actions"><button type="button" className="button" onClick={() => savePreferences(analyticsChoice, marketingChoice)}>Save preferences</button></div>
     </dialog>
     {notice && <section className="consent-banner" aria-label="Cookie notice">
       <div><strong>{analyticsEnabled ? 'Cookie preferences' : 'Essential storage'}</strong><p>{analyticsEnabled ? 'We use essential storage for forms and site preferences. With your permission, Google Analytics measures page visits and completed inquiries.' : 'We use essential browser storage for forms and site preferences.'}</p></div>

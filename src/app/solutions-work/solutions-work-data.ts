@@ -126,7 +126,7 @@ export const featuredWork = connectedSolutions.flatMap(({ feature, study, hasRes
     pain: feature.pain ?? entry.pain,
     description: feature.description,
     study,
-    outcomeLabel: hasResults ? "Verified results" : "Intended benefits",
+    outcomeLabel: hasResults ? "Reported project outcomes" : "Intended benefits",
     outcomes: featuredOutcomes(study)
       .flatMap(outcome => hasResults ? feature.outcomeEdits?.[outcome] ?? outcome : outcome)
       .slice(0, 3),
@@ -162,7 +162,7 @@ export const archiveEntries = caseStudies.map(study => {
     categories: study.categories,
     category: caseFilters.find(filter => filter.id === study.categories[0])!.label,
     evidence: study.outcomeType === "results"
-      ? study.outcomes[highlightIndex]
-      : archiveStatus === "Product in development" ? archiveStatus : "Intended benefits",
+      ? study.outcomes[highlightIndex] ?? study.outcomes[0]
+      : study.status === "In development" ? "In development" : archiveStatus === "Product in development" ? archiveStatus : "Intended benefits",
   };
 });

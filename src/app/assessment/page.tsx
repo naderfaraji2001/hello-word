@@ -1,8 +1,9 @@
 import { Suspense } from 'react';
 import { InquiryForm } from '@/components/forms';
 import { FaqList } from '@/components/marketing-sections';
+import { ChecklistDownload } from '@/components/checklist-download';
 import { Button, InlineLink, PageIntro, SectionHead } from '@/components/ui';
-import { assessmentScope } from '@/content/navigation';
+import { assessmentOutcome, assessmentNextStep, assessmentScope } from '@/content/navigation';
 import { outputs } from '@/content/site';
 import { pageMetadata } from '@/lib/content/metadata';
 
@@ -25,8 +26,8 @@ const methods = [
 
 export default function Assessment() {
   return <main id="main">
-    <PageIntro label="Assessment" title={title} compact actions={<Button href="#assessment-form" icon="down">Start your request</Button>}>
-      <p>{lead}</p><p className="small">{assessmentScope}</p>
+    <PageIntro label="Assessment" title={title} compact actions={<><Button href="#assessment-form" icon="down">Start your request</Button><ChecklistDownload /></>}>
+      <p>{assessmentOutcome}</p><p>{assessmentNextStep}</p>
     </PageIntro>
     <section className="section form-section">
       <div className="container form-layout">
@@ -35,7 +36,6 @@ export default function Assessment() {
           <h2>What to expect</h2>
           <p>An assessment can map how things work today, identify gaps and help you agree on what to address first.</p>
           <ol><li>Tell us about your organization.</li><li>Share the priorities you’d like us to review.</li><li>Leave your contact details so we can discuss next steps.</li></ol>
-          <p>{assessmentScope}</p>
         </aside>
       </div>
     </section>

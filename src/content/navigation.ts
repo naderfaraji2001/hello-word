@@ -5,6 +5,8 @@ import { menuEditorialArt, type EditorialArt } from './editorial-art';
 export const homeTitle = 'Technology and operations support for laboratories and behavioral health organizations';
 export const homeLead = 'We help medical laboratories and behavioral health organizations connect their systems, improve billing and day-to-day workflows, and put agreed changes into practice.';
 export const assessmentScope = 'We confirm the scope, timing and any cost before the assessment begins.';
+export const assessmentOutcome = 'An assessment reviews your agreed workflows, systems and costs to identify gaps and outline a prioritized roadmap.';
+export const assessmentNextStep = 'Send a request and we’ll discuss what to assess and how to proceed.';
 export const patientInfoNote = 'Please describe the business issue only. Do not include patient names, records, test results or other patient information.';
 
 export type NavLink = { label: string; href: string; description?: string };

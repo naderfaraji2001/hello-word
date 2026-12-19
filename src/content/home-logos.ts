@@ -7,7 +7,6 @@ export const clientLogos = [
   { name: 'Detox LA', src: '/media/clients/detoxla.png', height: 20 },
   { name: 'Satori Behavioral Health', src: '/media/clients/satori-bh.png', height: 23 },
   { name: 'Silicon Beach Treatment Center', src: '/media/clients/silicon-beach.png', height: 22 },
-  { name: 'Nice North America', src: '/media/clients/nice-wordmark.svg', height: 19 },
 ] as const;
 
 const vendorSizes: Record<string, { height?: number; width?: number; badge?: boolean }> = {

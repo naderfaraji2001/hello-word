@@ -1,6 +1,8 @@
 type Detail = {
   title: string;
   lead: string;
+  seoTitle?: string;
+  seoDescription?: string;
   issue: [string, string];
   steps?: readonly string[];
   scope: [string, string];
@@ -38,11 +40,13 @@ export const serviceDetails: Record<string, Detail> = {
     ],
   },
   'revenue-optimization': {
-    title: 'Find where billing work is getting stuck',
-    lead: 'We trace eligibility, authorization and billing handoffs to see where claims stall or teams repeat work.',
+    title: 'Billing workflow support and reconciliation',
+    lead: 'We trace eligibility, authorization and billing handoffs in laboratories and treatment centers to see where claims stall or teams repeat work.',
+    seoTitle: 'Lab Billing Reconciliation & Healthcare Revenue Workflows',
+    seoDescription: 'Review lab billing reconciliation, eligibility, authorizations and claims handoffs. Identify where data or repeated work delays payment.',
     issue: ['Follow the work before the claim', 'An authorization can need follow-up, a field can be missing from an intake form, or a team may be comparing lab and billing data by hand. Following the work upstream helps identify where a claim stalls.'],
     steps: ['Eligibility', 'Authorization', 'Documentation', 'Billing', 'Reconciliation'],
-    scope: ['Choose the right response', 'We can review eligibility, authorization, documentation, billing data, denials and accounts receivable. The response may be an interface, a workflow change, clearer ownership or temporary billing expertise.'],
+    scope: ['Choose the right response', 'We can review lab billing reconciliation, eligibility, authorization, documentation, billing data, denials and accounts receivable, including billing handoffs in addiction treatment centers. The response may be an interface, a workflow change, clearer ownership or temporary billing expertise.'],
     approach: ['Agree who owns each decision', 'We keep technical and workflow responsibilities clear and identify when the work needs expertise in coding, payer policy or billing decisions.'],
     related: [1, 15],
     faq: [
@@ -81,8 +85,10 @@ export const serviceDetails: Record<string, Detail> = {
 
 export const industryDetails: Record<string, Detail & { serviceSlugs: string[] }> = {
   laboratories: {
-    title: 'Technology for the way your laboratory runs',
-    lead: 'Connect orders, instruments, results and billing so each team gets the information it needs.',
+    title: 'Laboratory IT, LIS integration and billing workflows',
+    lead: 'Connect orders, instruments, results and billing with laboratory IT and LIS–EMR integration support, so each team gets the information it needs.',
+    seoTitle: 'Laboratory IT, LIS Integration & Billing Workflow Support',
+    seoDescription: 'Technology and workflow support for medical laboratories, including LIS–EMR integration, instrument interfaces, infrastructure and lab billing handoffs.',
     issue: ['Where lab workflows get stuck', 'An incomplete requisition slows intake. A new instrument needs an interface. A completed result has to reach the ordering provider, and billing may still need a spreadsheet to reconcile it.'],
     steps: ['Order', 'Specimen', 'Testing', 'Result', 'Billing', 'Payment'],
     scope: ['Services for laboratories', 'We work across instrument and clinical interfaces, lab infrastructure and cloud, backup and security, billing workflows, and operational reporting.'],
@@ -96,11 +102,13 @@ export const industryDetails: Record<string, Detail & { serviceSlugs: string[] }
     ],
   },
   'behavioral-health': {
-    title: 'Connect admissions, care and billing in behavioral health',
-    lead: 'We help treatment and recovery organizations improve the handoffs between admissions, care teams, lab services, billing and follow-up.',
+    title: 'Behavioral health EMR integration and billing workflows',
+    lead: 'We help behavioral health and addiction treatment centers improve EMR, admissions, lab services, billing and follow-up handoffs.',
+    seoTitle: 'Behavioral Health EMR Integration & Addiction Treatment Billing Workflows',
+    seoDescription: 'Connect admissions, EMR, lab systems and billing workflows for behavioral health, rehab and addiction treatment centers.',
     issue: ['Where staff lose time', 'Eligibility and authorizations need follow-up. Admissions and clinical teams may repeat information, open another portal for lab results, and rely on scattered messages after discharge.'],
     steps: ['Admission', 'Authorization', 'Treatment', 'Lab results', 'Billing', 'Discharge', 'Follow-up'],
-    scope: ['Services for behavioral health', 'We review tools and handoffs for detox, rehabilitation, mental health and dual-diagnosis programs, including work across multiple locations.'],
+    scope: ['Services for behavioral health', 'We review tools and handoffs for detox, rehabilitation, mental health and dual-diagnosis programs, including addiction treatment center billing workflows and work across multiple locations.'],
     approach: ['Confirm what existing systems can support', 'Our integration work includes KIPU and Sunwave. We confirm the version, access, vendor requirements and scope for your organization.'],
     serviceSlugs: ['engagement-workflows', 'revenue-optimization', 'integrations', 'managed-it'],
     related: [19, 11, 12],

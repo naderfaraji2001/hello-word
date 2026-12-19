@@ -20,6 +20,13 @@ export function Footer() {
           </Link>
           <p>We help healthcare teams connect their systems and improve the workflows that depend on them.</p>
           <address><a href="mailto:info@utopiats.com">info@utopiats.com</a><br /><a href="tel:+19492298100">+1 (949) 229-8100</a><br />Irvine, California</address>
+          <nav className="founder-socials" aria-label="Nader Faraji on social media">
+            <h2>Nader Faraji</h2>
+            <ul>
+              <li><a href="https://www.linkedin.com/in/naderfaraji/" aria-label="Nader Faraji on LinkedIn">LinkedIn</a></li>
+              <li><a href="https://www.instagram.com/naderfaraji.healthtech/" aria-label="Nader Faraji on Instagram">Instagram</a></li>
+            </ul>
+          </nav>
         </div>
         <FooterGroup label="Services" href="/solutions" links={serviceLinks} />
         <div><FooterGroup label="Industries" href="/industries" links={industries} /><FooterGroup label="Products" href="/products" links={productLinks} /></div>

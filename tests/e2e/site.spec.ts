@@ -115,7 +115,8 @@ test('legacy case URLs redirect once to their corresponding case studies', async
 test('desktop and mobile journeys reach the right pages and restore focus', async ({ page }) => {
   await page.goto('/');
   const home = page.getByRole('main');
-  await expect(home.getByRole('heading', { level: 1 })).toContainText('laboratories and behavioral health organizations');
+  await expect(home.getByRole('heading', { level: 1 })).toContainText('specialty healthcare');
+  await expect(home.locator('.home-audience')).toContainText('medical laboratories, behavioral health, and rehab & addiction treatment centers');
   await expect(home.getByRole('link', { name: 'Request an assessment' }).first()).toHaveAttribute('href', '/assessment');
   await expect(home.getByRole('link', { name: 'View case studies', exact: true })).toHaveAttribute('href', '/case-studies');
   await home.getByRole('link', { name: 'Explore services', exact: true }).click();

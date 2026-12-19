@@ -6,7 +6,7 @@ import { caseHref, featuredCases } from './case-studies/case-studies';
 import { LabWorkflowFeature, labWorkflowCase } from '@/components/lab-workflow/feature';
 import { InsightGrid, IndustryGrid, ProcessCards, ServiceGrid } from '@/components/marketing-sections';
 import { AssessmentCTA, Button, InlineLink, SectionHead } from '@/components/ui';
-import { assessmentScope, homeLead } from '@/content/navigation';
+import { assessmentOutcome, assessmentNextStep } from '@/content/navigation';
 import { clientLogos } from '@/content/home-logos';
 
 const otherFeaturedCases = featuredCases.filter(study => caseHref(study) !== labWorkflowCase);
@@ -18,16 +18,20 @@ export default function Home() {
       <HeroDataTracers />
       <div className="container home-hero-content">
         <div className="home-hero-copy">
-          <h1>Technology and operations support for <em>laboratories and behavioral health organizations</em></h1>
+          <p className="home-audience">For medical laboratories, behavioral health, and rehab &amp; addiction treatment centers.</p>
+          <h1>Technology and operations support for <em>specialty healthcare</em></h1>
           <div className="home-hero-tail">
-            <p>{homeLead}</p>
+            <p>{assessmentOutcome} {assessmentNextStep}</p>
             <div className="home-actions">
               <Button href="/assessment">Request an assessment</Button>
               <div><InlineLink href="/solutions">Explore services</InlineLink><InlineLink href="/case-studies">View case studies</InlineLink></div>
             </div>
           </div>
         </div>
-        <LogoRow label="Client logos" logos={clientLogos} light />
+        <div className="home-client-logos">
+          <h2>Organizations we’ve worked with</h2>
+          <LogoRow label="Organizations we’ve worked with" logos={clientLogos} light />
+        </div>
       </div>
     </section>
 
@@ -62,7 +66,7 @@ export default function Home() {
         <div>
           <h2>What an assessment covers</h2>
           <p>We review the agreed workflows, systems, costs and risks, then help you identify what to address first.</p>
-          <p>{assessmentScope}</p><Button href="/assessment">Request an assessment</Button>
+          <Button href="/assessment">Request an assessment</Button>
         </div>
         <dl className="lined-definition">
           <div><dt>Current state</dt><dd>See how systems, teams and responsibilities fit together today.</dd></div>
@@ -78,8 +82,8 @@ export default function Home() {
       <div className="container split-section home-about">
         <figure><Image src="/media/founder-home-conversation.webp" alt="Nader Faraji talking with attendees at a healthcare technology event" width={580} height={773} sizes="(max-width: 767px) 100vw, 42vw" />
           <figcaption>Nader Faraji, founder of Utopia Tech Solutions</figcaption></figure>
-        <div><p className="eyebrow">About Utopia</p><h2>Healthcare operations experience, backed by technical delivery</h2>
-          <p>Utopia’s work draws on experience inside medical laboratories and behavioral health organizations, from admissions and billing to instruments, results and enterprise IT.</p>
+        <div><p className="eyebrow">Why Utopia</p><h2>Healthcare operations experience, backed by technical delivery</h2>
+          <p>Our founder ran IT inside a behavioral health organization with its own medical laboratory. We start by following the work with your staff, from admissions and lab orders through billing.</p>
           <InlineLink href="/about">About Utopia</InlineLink></div>
       </div>
     </section>

@@ -32,7 +32,7 @@ export function CaseDetail({ study, studies }: { study: CaseStudy; studies: read
       <div className={`container ${styles.detailBody}`}>
         <section><h2>The challenge</h2><p>{study.challenge}</p></section>
         <section><h2>{study.status === 'In development' ? 'What we’re exploring' : 'What Utopia did'}</h2><p>{study.solutionText}</p></section>
-        <section><h2>{hasResults ? 'What changed' : 'Intended benefits'}</h2><p>{study.outcomes[0]}</p></section>
+        <section><h2>{hasResults ? 'Reported project outcome' : 'Intended benefits'}</h2><p>{study.outcomes[0]}</p></section>
         {study.status === 'In development' && <InlineLink href={nextProduct}>Explore the product in development</InlineLink>}
       </div>
     </section>

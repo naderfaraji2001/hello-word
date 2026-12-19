@@ -1,6 +1,7 @@
 import { ANALYTICS_COOKIE_DAYS, GOOGLE_ANALYTICS_ID } from './config';
 import { readConsentDecision } from '../privacy/registry';
 import { campaignEventParameters, type Campaign } from './campaign';
+import { readAttribution } from './attribution';
 
 export const disableKey = `ga-disable-${GOOGLE_ANALYTICS_ID}` as const;
 export type AnalyticsWindow = Window & {
@@ -54,5 +55,22 @@ export function trackFormSubmission(form: 'assessment' | 'contact', campaign?: C
     });
   } catch {
     // Analytics must never interrupt an otherwise confirmed form submission.
+  }
+}
+
+export function trackChecklistDownload() {
+  try {
+    const pageParameters = {
+      page_location: window.location.origin + window.location.pathname,
+      page_referrer: cleanReferrer(),
+    };
+    getAllowedTag(pageParameters)?.('event', 'lab_handoff_checklist_download', {
+      ...pageParameters,
+      ...campaignEventParameters(readAttribution()?.campaign),
+      file_name: 'lab-handoff-checklist.pdf',
+      send_to: GOOGLE_ANALYTICS_ID,
+    });
+  } catch {
+    // Downloading the checklist remains available even when analytics fails.
   }
 }

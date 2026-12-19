@@ -9,6 +9,7 @@ export function readConsentDecision() {
     if (value?.version === CONSENT_VERSION && value.categories?.essential === true && age >= 0 && age <= CONSENT_VALID_DAYS * 86400000) {
       return {
         analytics: value.categories.analytics === true,
+        marketing: value.categories.marketing === true,
         analyticsGrantedAt: typeof value.analyticsGrantedAt === 'string' ? value.analyticsGrantedAt : String(value.decidedAt),
       };
     }
@@ -27,7 +28,7 @@ export const consentCategories = {
   },
   analytics: {label: 'Analytics', description: 'Audience measurement and website usage analysis.', required: false, active: false},
   functional: {label: 'Functional', description: 'Optional enhancements supplied by third parties.', required: false, active: false},
-  marketing: {label: 'Marketing', description: 'Advertising and cross-site tracking.', required: false, active: false},
+  marketing: {label: 'Marketing', description: 'Optional advertising measurement on business-facing pages. Marketing technologies are currently inactive. A new consent choice will be requested before any are enabled.', required: false, active: false},
 } as const;
 
 export const activeOptionalCategories = (Object.keys(consentCategories) as ConsentCategory[]).filter(

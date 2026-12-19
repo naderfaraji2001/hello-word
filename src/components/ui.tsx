@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr/ArrowUpRight';
 import { ArrowDown } from '@phosphor-icons/react/dist/ssr/ArrowDown';
-import { assessmentScope } from '@/content/navigation';
 
 export function Button({ href, children, secondary = false, icon = 'up-right', onClick }: {
   href: string; children: React.ReactNode; secondary?: boolean; icon?: 'up-right' | 'down'; onClick?: () => void;
@@ -53,7 +52,6 @@ export function AssessmentCTA({ title = 'Where should we start?' }: { title?: st
       <h2>{title}</h2>
       <p>Tell us what is getting in the way. We’ll review your request and discuss what an assessment could cover.</p>
       <div className="button-row"><Button href="/assessment">Request an assessment</Button><Button href="/contact" secondary>Contact Utopia</Button></div>
-      <p className="small">{assessmentScope}</p>
     </div>
   </section>;
 }

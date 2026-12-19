@@ -2,6 +2,63 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
+test('inactive LinkedIn marketing preference stays separate from analytics and sends no requests', async ({ page }) => {
+  test.skip(process.env.ANALYTICS_ENABLED !== 'true', 'Start the test site with ANALYTICS_ENABLED=true.');
+  const linkedinRequests: string[] = [];
+  await page.route(url => /(?:^|\.)(linkedin\.com|licdn\.com)$/.test(url.hostname), route => {
+    linkedinRequests.push(route.request().url());
+    return route.abort();
+  });
+  await page.route('https://www.googletagmanager.com/gtag/js?*', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+  const categories = () => page.evaluate(() => JSON.parse(localStorage.getItem('utopia-cookie-consent-v1')!).categories);
+  await page.goto('/');
+  expect(linkedinRequests).toEqual([]);
+  await page.getByRole('button', { name: 'Allow analytics' }).click();
+  expect(await categories()).toMatchObject({ analytics: true, marketing: false });
+  await page.getByRole('button', { name: 'Cookie Settings' }).click();
+  await page.getByRole('checkbox', { name: 'Marketing' }).check();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  expect(await categories()).toMatchObject({ analytics: true, marketing: true });
+  await page.locator('.home-hero').getByRole('link', { name: 'Request an assessment' }).click();
+  await expect(page).toHaveURL('/assessment');
+  await page.getByRole('button', { name: 'Cookie Settings' }).click();
+  await page.getByRole('checkbox', { name: 'Marketing' }).uncheck();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  expect(await categories()).toMatchObject({ analytics: true, marketing: false });
+  expect(linkedinRequests).toEqual([]);
+});
+
+test('checklist downloads from assessment and lab guide with a separate consented event', async ({ page, baseURL }) => {
+  test.skip(process.env.ANALYTICS_ENABLED !== 'true', 'Start the test site with ANALYTICS_ENABLED=true.');
+  await page.route('https://www.googletagmanager.com/gtag/js?*', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+  const downloads = () => page.evaluate(() => Reflect.get(window, 'dataLayer')?.flatMap((entry: IArguments) => {
+    const [command, name, parameters] = Array.from(entry);
+    return command === 'event' && name === 'lab_handoff_checklist_download' ? [parameters] : [];
+  }) ?? []);
+  await page.goto('/assessment');
+  await page.getByRole('button', { name: 'Essential only' }).click();
+  const link = page.getByRole('link', { name: 'Download the lab handoff checklist (PDF)' });
+  const first = page.waitForEvent('download');
+  await link.click();
+  expect((await first).suggestedFilename()).toBe('lab-handoff-checklist.pdf');
+  expect(await downloads()).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/resources/lis-emr-billing-handoffs?utm_source=linkedin&utm_medium=social&utm_campaign=qa&utm_content=checklist_qa&receipt=private-token');
+  await page.getByRole('button', { name: 'Cookie Settings' }).click();
+  await page.getByRole('checkbox', { name: 'Analytics' }).check();
+  await page.getByRole('button', { name: 'Save preferences' }).click();
+  const second = page.waitForEvent('download');
+  await link.click();
+  const file = await second;
+  expect(file.suggestedFilename()).toBe('lab-handoff-checklist.pdf');
+  expect((await readFile(await file.path())).subarray(0, 5).toString()).toBe('%PDF-');
+  await expect.poll(downloads).toEqual([expect.objectContaining({
+    page_location: baseURL + '/resources/lis-emr-billing-handoffs',
+    file_name: 'lab-handoff-checklist.pdf', post_id: 'checklist_qa',
+  })]);
+  expect(JSON.stringify(await downloads())).not.toContain('private-token');
+});
+
 test('analytics sends a clean page view after consent and stops after withdrawal', async ({ page, context, baseURL }) => {
   test.skip(process.env.ANALYTICS_ENABLED !== 'true', 'Start the test site with ANALYTICS_ENABLED=true.');
   const tagRequests: string[] = [];

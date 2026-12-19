@@ -6,6 +6,7 @@ import { caseHref, caseStudies } from '@/app/case-studies/case-studies';
 import { EditorialImage, wideImageSizes } from '@/components/editorial-image';
 import { companyEditorialArt, homeInsightArt, industryArt, productEditorialArt, serviceArt } from '@/content/editorial-art';
 import { AboutPage, aboutLead, aboutTitle } from '@/components/about-page';
+import { ChecklistDownload } from '@/components/checklist-download';
 import { FaqList, IndustryGrid, InsightGrid, ProcessCards, ServiceGrid } from '@/components/marketing-sections';
 import { AgentBoards, ProductBoards, ProductShowcase } from '@/components/products';
 import { RelatedWork } from '@/components/related-work';
@@ -50,6 +51,10 @@ export async function generateMetadata({ params }: Props) {
   if (!record) return {};
   const detail = slug[0] === 'solutions' ? serviceDetails[slug[1]] : slug[0] === 'industries' ? industryDetails[slug[1]] : resourceConnections[slug[1]];
   const intro = detail || introductions[route];
+  if (slug[0] === 'solutions' || slug[0] === 'industries') {
+    const seo = slug[0] === 'solutions' ? serviceDetails[slug[1]] : industryDetails[slug[1]];
+    if (seo?.seoTitle) return pageMetadata(route, seo.seoTitle, seo.seoDescription ?? seo.lead);
+  }
   return pageMetadata(route, intro?.title ?? record.title, intro?.lead ?? record.description, slug[0] === 'resources' && slug.length > 1 ? 'article' : 'website');
 }
 
@@ -221,6 +226,7 @@ function Article({ slug, body }: { slug: string; body: string }) {
     </div>
     <section className="section"><article className="container prose"><Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
       <div className="section-actions"><InlineLink href={article.href}>{article.action}</InlineLink>
+        {slug === 'lis-emr-billing-handoffs' && <ChecklistDownload />}
         {!article.caseNumbers && <InlineLink href="/products/behavioral-health-application">Explore the application in development</InlineLink>}</div>
     </article></section>
     {article.caseNumbers && <RelatedWork numbers={article.caseNumbers} />}

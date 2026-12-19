@@ -200,6 +200,8 @@ button.button, .plain-button { padding: 10px 14px; }
   padding-bottom: clamp(28px, 7svh, 72px);
 }
 .home-hero-copy { align-self: end; }
+.home-audience { color: #e3e6e2; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; margin-bottom: 16px; max-width: 64ch; }
+.home-client-logos h2 { color: #e3e6e2; font-size: 14px; font-weight: 500; margin: 0 0 12px; }
 .home-hero h1 { max-width: 1220px; font-size: clamp(48px, 6.25vw, 91px); font-weight: 420; line-height: 1.01; letter-spacing: -.044em; text-wrap: balance; }
 .home-hero h1 em { color: #bfcac5; }
 .hero-atmosphere { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
@@ -474,6 +476,10 @@ button.button, .plain-button { padding: 10px 14px; }
 .footer-brand .wordmark img { width: 157px; }
 .footer-brand p { max-width: 30ch; margin-top: 12px; }
 .footer-brand address { margin-top: 14px; }
+.founder-socials { margin-top: 24px; }
+.founder-socials h2 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+.founder-socials ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.founder-socials a { text-decoration: underline; text-underline-offset: 4px; }
 .footer a:hover, .footer-utility-button:hover { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
 .footer p, .footer address, .footer li, .footer-bottom { color: #bbbeba; font-size: 14px; }
 .footer-group + .footer-group { margin-top: 16px; }

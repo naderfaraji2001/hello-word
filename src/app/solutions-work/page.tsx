@@ -40,12 +40,12 @@ function TopicList({ entries, featured = false }: { entries: readonly (typeof to
     return <article id={featured ? `work-solution-${number === 6 ? 9 : number}` : undefined} className="work-topic" key={number}>
       <EditorialImage art={caseStudyArt[study.slug]} />
       <div>
-        {study.status !== 'Project case study' && <StatusBadge>{study.status}</StatusBadge>}
+        <StatusBadge>{study.status}</StatusBadge>
         <h3>{study.solution}</h3>
         <dl className="work-facts">
           <div><dt>The problem</dt><dd>{issue}</dd></div>
           <div><dt>{study.status === 'In development' ? 'What we’re exploring' : 'What Utopia did'}</dt><dd>{study.solutionText}</dd></div>
-          <div><dt>{study.status === 'Project case study' ? 'What changed' : 'Intended benefits'}</dt><dd>{study.outcomes[0]}</dd></div>
+          <div><dt>{study.status === 'Project case study' ? 'Reported project outcome' : 'Intended benefits'}</dt><dd>{study.outcomes[0]}</dd></div>
         </dl>
         <div className="section-actions"><InlineLink href={caseHref(study)}>Read the case study</InlineLink>
           <InlineLink href={service?.href ?? '/how-we-work'}>{service?.label ?? 'How we work'}</InlineLink>

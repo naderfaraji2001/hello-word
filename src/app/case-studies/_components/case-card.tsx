@@ -27,7 +27,7 @@ export function CaseCard({ study, heading = 'h3', imageSizes }: {
     <EditorialImage art={caseStudyArt[study.slug]} sizes={imageSizes} />
     <div className={styles.cardContent}>
       <p className="eyebrow">{study.organization}</p>
-      {study.status !== 'Project case study' && <StatusBadge>{study.status}</StatusBadge>}
+      <StatusBadge>{study.status}</StatusBadge>
       <Heading>{study.title}</Heading>
       <p>{study.challenge}</p>
       <p className={styles.cardOutcome}>{study.outcomes[0]}</p>
